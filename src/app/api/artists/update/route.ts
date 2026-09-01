@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, or, sql as raw } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/lib/db";
+import { normalizeSlug, validateSlug } from "@/lib/slug";
 import { getSessionAgency, getSessionArtistId } from "@/lib/data/session";
 import { agencyArtistIdBySlug, artistIdBySlug } from "@/lib/data/ownership";
 import type {
@@ -18,6 +19,8 @@ import type {
 // 저장 즉시 공개 프로필(/@slug)·사이트맵에 반영되도록 캐시 무효화.
 interface Payload {
   slug: string;
+  /** 새 주소 — 지정하면 slug를 바꾸고 옛 주소를 previousSlugs에 보관한다 */
+  newSlug?: string;
   name?: string;
   groupName?: string | null;
   tagline?: string;
@@ -169,6 +172,50 @@ export async function POST(req: Request) {
     if (body.profileExtras !== undefined)
       patch.profileExtras = body.profileExtras ?? null;
 
+    // ── 주소(@슬러그) 변경 ──
+    // 옛 주소는 previousSlugs에 남겨 301로 넘긴다. 안 그러면 명함·QR·미디어킷·
+    // 검색 색인이 한꺼번에 죽는다.
+    let finalSlug = body.slug;
+    if (body.newSlug !== undefined) {
+      const next = normalizeSlug(body.newSlug);
+      if (next && next !== body.slug) {
+        const err = validateSlug(next);
+        if (err) {
+          return NextResponse.json(
+            { error: "사용할 수 없는 주소입니다", reason: err },
+            { status: 400 }
+          );
+        }
+        const db0 = getDb();
+        const [taken] = await db0
+          .select({ id: schema.artists.id })
+          .from(schema.artists)
+          .where(
+            or(
+              eq(schema.artists.slug, next),
+              raw`${schema.artists.previousSlugs} @> ${JSON.stringify([next])}::jsonb`
+            )
+          )
+          .limit(1);
+        if (taken) {
+          return NextResponse.json(
+            { error: "이미 사용 중인 주소입니다", reason: "taken" },
+            { status: 409 }
+          );
+        }
+        const [cur] = await db0
+          .select({ prev: schema.artists.previousSlugs })
+          .from(schema.artists)
+          .where(eq(schema.artists.slug, body.slug))
+          .limit(1);
+        const history = [...(cur?.prev ?? []), body.slug];
+        patch.slug = next;
+        // 최근 10개만 유지 — 무한 증가 방지
+        patch.previousSlugs = history.slice(-10);
+        finalSlug = next;
+      }
+    }
+
     if (Object.keys(patch).length === 0) {
       return NextResponse.json({ error: "변경 필드 없음" }, { status: 400 });
     }
@@ -189,10 +236,12 @@ export async function POST(req: Request) {
 
     // 공개 노출 캐시 무효화
     revalidatePath(`/p/${body.slug}`);
+    if (finalSlug !== body.slug) revalidatePath(`/p/${finalSlug}`);
     revalidatePath("/sitemap.xml");
+    revalidatePath("/artists");
     revalidatePath("/agency/artists");
 
-    return NextResponse.json({ ok: true, slug: body.slug });
+    return NextResponse.json({ ok: true, slug: finalSlug });
   } catch (e) {
     console.error("[artist update]", e);
     return NextResponse.json({ error: "저장 실패" }, { status: 500 });

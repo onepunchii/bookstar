@@ -11,6 +11,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { VisibilityToggle } from "@/components/ui/visibility-toggle";
 import { YearInput } from "@/components/ui/year-input";
 import { useT } from "@/lib/i18n/client";
+import { normalizeSlug, validateSlug } from "@/lib/slug";
 import { fileToWebP, type WebPResult } from "@/lib/image";
 import { profileCompleteness } from "@/lib/profile";
 import {
@@ -151,6 +152,25 @@ export function ArtistEditor({
     setDraft((d) => ({ ...d, [k]: v }));
 
   const [tagInput, setTagInput] = useState("");
+  // 주소(@슬러그) — 명함·QR·미디어킷에 박히는 영구 식별자라 별도 상태로 다룬다
+  const [slugInput, setSlugInput] = useState(artist.slug);
+  const [slugState, setSlugState] = useState<
+    "idle" | "checking" | "ok" | "taken" | "invalid"
+  >("idle");
+  const checkSlug = async (v: string) => {
+    const next = normalizeSlug(v);
+    setSlugInput(next);
+    if (!next || next === artist.slug) return setSlugState("idle");
+    if (validateSlug(next)) return setSlugState("invalid");
+    setSlugState("checking");
+    try {
+      const r = await fetch(`/api/artists/slug-check?slug=${encodeURIComponent(next)}`);
+      const j = (await r.json()) as { available?: boolean };
+      setSlugState(j.available ? "ok" : "taken");
+    } catch {
+      setSlugState("idle");
+    }
+  };
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -271,6 +291,7 @@ export function ArtistEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug: artist.slug,
+          newSlug: slugState === "ok" ? slugInput : undefined,
           name: draft.name.trim() || undefined,
           groupName: draft.groupName.trim() || null,
           tagline: draft.tagline,
@@ -314,8 +335,15 @@ export function ArtistEditor({
         }),
       });
       if (!res.ok) throw new Error(await res.text());
+      const j = (await res.json()) as { slug?: string };
       setSaved(true);
       setTimeout(() => setSaved(false), 4000);
+      // 편집기 URL이 slug 기반이라 주소를 바꿨으면 새 주소로 옮겨야 한다
+      if (j.slug && j.slug !== artist.slug) {
+        window.location.replace(
+          isCreator ? "/me/profile" : `/agency/artists/${j.slug}`
+        );
+      }
     } catch {
       setSaveError(t("agency.artistEditor.saveError"));
     } finally {
@@ -447,6 +475,39 @@ export function ArtistEditor({
                     onChange={(e) => set("groupName", e.target.value)}
                   />
                 </div>
+              </div>
+              <div>
+                <Label htmlFor="slug">{t("agency.artistEditor.address")}</Label>
+                <div className="flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 focus-within:border-brand-500">
+                  <span className="shrink-0 text-sm text-neutral-400">
+                    xong.co.kr/@
+                  </span>
+                  <input
+                    id="slug"
+                    value={slugInput}
+                    onChange={(e) => checkSlug(e.target.value)}
+                    className="h-10 flex-1 bg-transparent text-sm focus:outline-none"
+                  />
+                </div>
+                <p className="mt-1.5 text-xs text-neutral-400">
+                  {slugState === "checking" && t("agency.artistEditor.slugChecking")}
+                  {slugState === "ok" && (
+                    <span className="font-semibold text-brand-600">
+                      {t("agency.artistEditor.slugOk")}
+                    </span>
+                  )}
+                  {slugState === "taken" && (
+                    <span className="font-semibold text-red-600">
+                      {t("agency.artistEditor.slugTaken")}
+                    </span>
+                  )}
+                  {slugState === "invalid" && (
+                    <span className="font-semibold text-red-600">
+                      {t("agency.artistEditor.slugInvalid")}
+                    </span>
+                  )}
+                  {slugState === "idle" && t("agency.artistEditor.slugHint")}
+                </p>
               </div>
               <div>
                 <Label htmlFor="tagline">{t("agency.artistEditor.tagline")}</Label>

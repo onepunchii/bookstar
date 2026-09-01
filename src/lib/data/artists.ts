@@ -5,7 +5,7 @@
  * 공개 프로필·브라우즈가 자동으로 반영한다. DATABASE_URL이 없거나 쿼리가
  * 실패하면 목데이터로 폴백해 로컬/빌드가 깨지지 않게 한다.
  */
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne, sql as sqlRaw } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import {
   ARTISTS as MOCK_ARTISTS,
@@ -20,6 +20,7 @@ function rowToArtist(row: ArtistRow): Artist {
   return {
     id: row.id,
     slug: row.slug,
+    previousSlugs: row.previousSlugs ?? undefined,
     name: row.name,
     nameLocalized: (row.nameLocalized as Record<string, string> | null) ?? null,
     groupName: row.groupName ?? undefined,
@@ -246,4 +247,27 @@ export async function getPublicScheduleMap(): Promise<
     /* 폴백 */
   }
   return MOCK_SCHEDULES;
+}
+
+/**
+ * 옛 주소로 들어온 경우 현재 주소를 찾는다.
+ * 주소를 바꾸면 명함·QR·미디어킷·검색 색인이 전부 옛 주소를 가리키므로,
+ * 404가 아니라 301로 새 주소에 넘겨야 한다.
+ */
+export async function findCurrentSlugByPrevious(
+  oldSlug: string
+): Promise<string | null> {
+  try {
+    const db = getDb();
+    const [row] = await db
+      .select({ slug: schema.artists.slug })
+      .from(schema.artists)
+      .where(
+        sqlRaw`${schema.artists.previousSlugs} @> ${JSON.stringify([oldSlug])}::jsonb`
+      )
+      .limit(1);
+    return row?.slug ?? null;
+  } catch {
+    return null;
+  }
 }

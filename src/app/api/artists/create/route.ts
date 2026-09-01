@@ -63,7 +63,11 @@ export async function POST() {
       })
       .returning({ slug: schema.artists.slug });
 
+    // 등록 즉시 검색에 잡히도록 — 예전에는 사이트맵을 무효화하지 않아
+    // 새 아티스트가 최대 1시간(ISR) 뒤에야 사이트맵에 들어갔다.
     revalidatePath("/agency/artists");
+    revalidatePath("/artists");
+    revalidatePath("/sitemap.xml");
     return NextResponse.json({ ok: true, slug: row.slug });
   } catch (e) {
     console.error("[artist create]", e);

@@ -1471,6 +1471,12 @@ const ko = {
   "agency.artistEditor.avgViews": "평균 조회수",
   "nav.artist.profile": "내 프로필",
   "me.profile.back": "내 화면으로",
+  "agency.artistEditor.address": "프로필 주소",
+  "agency.artistEditor.slugHint": "명함·QR·미디어킷에 들어가는 주소예요. 영문 소문자·숫자·하이픈만 쓸 수 있어요.",
+  "agency.artistEditor.slugChecking": "확인 중…",
+  "agency.artistEditor.slugOk": "사용할 수 있어요",
+  "agency.artistEditor.slugTaken": "이미 사용 중인 주소예요",
+  "agency.artistEditor.slugInvalid": "쓸 수 없는 주소예요 (3~30자, 예약어 제외)",
 } as const;
 
 export default ko as Record<string, string>;

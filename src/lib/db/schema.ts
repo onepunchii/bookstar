@@ -105,6 +105,8 @@ export const artists = pgTable("artists", {
   userId: uuid("user_id").references(() => users.id),
   // 공개 프로필 URL(`/@슬러그`)·사이트맵 키 — 소속사 등록 시 자동 노출의 앵커
   slug: text("slug").notNull().unique(),
+  // 주소 변경 이력 — 옛 주소로 들어오면 301로 넘긴다(명함·QR·색인 보호)
+  previousSlugs: jsonb("previous_slugs").$type<string[]>(),
   name: text("name").notNull(),
   // 소속사가 입력하는 로케일별 표기명(예: {"en":"Rescene","ja":"リセンヌ"}). 없으면 name(한국어) 폴백.
   nameLocalized: jsonb("name_localized").$type<Record<string, string>>(),

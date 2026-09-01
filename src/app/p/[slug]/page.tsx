@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { MonthAvailability } from "@/components/month-availability";
 import { SafetyMenu } from "@/components/safety-menu";
 import { Wordmark } from "@/components/wordmark";
@@ -8,6 +8,7 @@ import {
   getPublicArtistBySlug,
   getPublicArtists,
   getPublicSchedule,
+  findCurrentSlugByPrevious,
 } from "@/lib/data/artists";
 import { getSessionUser } from "@/lib/data/session";
 import { getRatingSummaryBySlug } from "@/lib/mock-data";
@@ -145,7 +146,13 @@ export default async function ArtistPublicPage({ params }: PageProps) {
   const { t, locale } = await getT({ botDefault: "ko" });
   const { slug } = await params;
   const raw = await getPublicArtistBySlug(slug);
-  if (!raw) notFound();
+  if (!raw) {
+    // 주소를 바꾼 아티스트일 수 있다 — 명함·QR·검색 색인이 옛 주소를 가리키므로
+    // 404 대신 301로 새 주소에 넘긴다.
+    const current = await findCurrentSlugByPrevious(slug);
+    if (current) permanentRedirect(`/@${current}`);
+    notFound();
+  }
 
   const schedule = await getPublicSchedule(raw.id);
   const rating = getRatingSummaryBySlug(slug);

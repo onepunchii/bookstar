@@ -81,6 +81,7 @@ export type FieldVisibility = "public" | "members" | "private";
 export interface Artist {
   id: string;
   slug: string; // 공개 페이지 URL (`/@슬러그`)
+  previousSlugs?: string[]; // 변경 전 주소 — 301 리다이렉트용
   name: string;
   nameLocalized?: Record<string, string> | null; // 소속사 입력 로케일별 표기명. 없으면 name 폴백
   groupName?: string;
