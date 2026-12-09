@@ -413,8 +413,42 @@ export const campaigns = pgTable("campaigns", {
   brief: jsonb("brief").$type<Record<string, string>>(), // 조건(분량/독점/초상권)
   status: campaignStatus("status").notNull().default("open"),
   awardedApplicationId: uuid("awarded_application_id"), // 선정된 지원(순환참조 피해 FK 생략)
+  // ── 캐스팅 1단계 (docs/CASTING-PHASE1.md) — companyUserId 는 이제 "작성자" 의미 ──
+  kind: text("kind").notNull().default("brand"), // brand(광고주 섭외) | casting(모집 공고)
+  posterType: text("poster_type"), // company | production | theater | indie
+  genre: text("genre"), // film | drama | webdrama | ad | mv | theater | musical | youtube
+  payType: text("pay_type"), // paid | negotiable | unpaid — casting 은 필수
+  shootDates: text("shoot_dates"), // 촬영·공연 일정(자유 입력)
+  isPublic: boolean("is_public").notNull().default(true), // 공개 게시판 노출
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+// 모집 공고의 역할 — 공고 1개에 여러 역할(주연 남 30대 1명, 조연 여 20대 2명…).
+// 조건 컬럼은 아티스트의 gender·birth_year·height_cm 와 매칭된다.
+export const campaignRoles = pgTable(
+  "campaign_roles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    title: text("title").notNull(), // "주연 — 민준 역"
+    roleType: text("role_type").notNull().default("actor"), // actor | model | staff | other
+    gender: text("gender"), // null = 무관
+    ageMin: integer("age_min"), // 만 나이
+    ageMax: integer("age_max"),
+    heightMin: integer("height_min"), // cm
+    heightMax: integer("height_max"),
+    headcount: integer("headcount").notNull().default(1),
+    fee: integer("fee"), // 만원
+    feeUnit: text("fee_unit").notNull().default("total"), // total | per_session
+    description: text("description"),
+    filled: integer("filled").notNull().default(0), // 확정 인원 — headcount 도달 시 역할 마감
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("campaign_roles_campaign_idx").on(t.campaignId)]
+);
 
 export const applicationStatus = pgEnum("application_status", [
   "applied", // 지원함
@@ -441,9 +475,16 @@ export const campaignApplications = pgTable(
     proposedIncludes: text("proposed_includes"),
     status: applicationStatus("status").notNull().default("applied"),
     requestId: uuid("request_id").references(() => bookingRequests.id), // 선정 시 생성된 부킹
+    // 지원한 역할 — brand 공고(역할 없음)는 null
+    roleId: uuid("role_id").references(() => campaignRoles.id),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("campaign_app_unique").on(t.campaignId, t.artistId)]
+  // 같은 공고라도 역할이 다르면 각각 지원 가능.
+  // 실제 DB 인덱스는 NULLS NOT DISTINCT 로 생성(scripts/add-casting.mjs) — brand(role null)
+  // 중복 지원은 계속 막는다. drizzle 인덱스 빌더가 이 옵션을 몰라 여기선 선언만 한다.
+  (t) => [
+    uniqueIndex("campaign_app_role_unique").on(t.campaignId, t.roleId, t.artistId),
+  ]
 );
 
 // ---------- 아웃리치 (콜드메일 캠페인) ----------
