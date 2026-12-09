@@ -44,6 +44,9 @@ export async function SiteFooter() {
             <Link href="/artists" className="hover:text-white/80">
               {t("bookingTopic.findArtist")}
             </Link>
+            <Link href="/casting" className="hover:text-white/80">
+              캐스팅 공고
+            </Link>
             <Link href="/guide" className="hover:text-white/80">
               {t("guide.navGuide")}
             </Link>

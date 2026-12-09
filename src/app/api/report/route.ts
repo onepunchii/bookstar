@@ -6,7 +6,7 @@ import { getSessionUser } from "@/lib/data/session";
 
 export const runtime = "nodejs";
 
-const TARGET_TYPES = new Set(["artist_profile", "chat", "user"]);
+const TARGET_TYPES = new Set(["artist_profile", "chat", "user", "casting"]);
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();

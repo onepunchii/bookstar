@@ -19,6 +19,7 @@ const ko = {
   // 하단·사이드 내비 (광고주)
   "nav.company.home": "홈",
   "nav.company.artists": "아티스트",
+  "nav.casting": "캐스팅",
   "nav.company.requests": "섭외 관리",
 
   // 앱 셸 — 계정 박스(광고주·게스트)

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPublicArtists } from "@/lib/data/artists";
+import { listOpenCastingIds } from "@/lib/data/casting";
 import { GUIDES } from "@/lib/guides";
 import { BOOKING_TOPICS } from "@/lib/booking-topics";
 import { SITE, absoluteUrl, artistPublicUrl } from "@/lib/site";
@@ -110,8 +111,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ],
   }));
 
+  // 모집 중인 캐스팅 공고 — 마감되면 빠진다(상세 페이지도 noindex 전환)
+  const castings = await listOpenCastingIds().catch(() => []);
+  const castingPages: MetadataRoute.Sitemap = [
+    { url: absoluteUrl("/casting"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    ...castings.map((c) => ({
+      url: absoluteUrl(`/casting/${c.id}`),
+      lastModified: c.createdAt,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
+    })),
+  ];
+
   return [
     ...staticPages,
+    ...castingPages,
     ...guidePages,
     ...topicPages,
     ...categoryPages,

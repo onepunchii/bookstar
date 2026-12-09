@@ -1,5 +1,6 @@
 // en — XONG 광고주측 다국어(병렬 번역+네이티브 감수, 자동 생성). 누락 키는 ko로 폴백.
 const en: Record<string, string> = {
+  "nav.casting": "Casting",
   "common.free": "Free",
   "common.optional": "(Optional)",
   "common.save": "Save",

@@ -20,6 +20,7 @@ import {
   Building2,
   CalendarDays,
   CircleUserRound,
+  Clapperboard,
   Inbox,
   LayoutGrid,
   Palmtree,
@@ -35,6 +36,7 @@ const NAV_BY_ROLE: Record<
   company: [
     { href: "/", label: "nav.company.home", icon: LayoutGrid },
     { href: "/artists", label: "nav.company.artists", icon: Search },
+    { href: "/casting", label: "nav.casting", icon: Clapperboard },
     // AI 추천은 홈 카드에서 진입 — 내비 중복 제거
     { href: "/requests", label: "nav.company.requests", icon: Inbox },
   ],
@@ -48,6 +50,7 @@ const NAV_BY_ROLE: Record<
   artist: [
     { href: "/me", label: "nav.artist.schedule", icon: CalendarDays },
     { href: "/me/profile", label: "nav.artist.profile", icon: CircleUserRound },
+    { href: "/casting", label: "nav.casting", icon: Clapperboard },
     { href: "/me/leave", label: "nav.artist.leave", icon: Palmtree },
     { href: "/me/earnings", label: "nav.artist.earnings", icon: Banknote },
   ],

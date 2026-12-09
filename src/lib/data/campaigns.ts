@@ -1,4 +1,5 @@
-// 오픈 캠페인(역방향 캐스팅) 데이터 레이어.
+// 오픈 캠페인(역방향 캐스팅) 데이터 레이어 — campaigns.kind = 'brand' 만 다룬다.
+// 모집 공고(kind = 'casting')는 data/casting.ts.
 // 광고주가 캠페인 공개 → 소속사가 아티스트 지정해 지원 → 광고주 선정 → booking_requests로 전환.
 import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
@@ -111,6 +112,7 @@ export async function countOpenCampaigns(): Promise<number> {
     .from(schema.campaigns)
     .where(
       and(
+        eq(schema.campaigns.kind, "brand"),
         eq(schema.campaigns.status, "open"),
         gte(schema.campaigns.deadline, todayKST())
       )
@@ -132,7 +134,12 @@ export async function getCompanyCampaigns(
       )`,
     })
     .from(schema.campaigns)
-    .where(eq(schema.campaigns.companyUserId, companyUserId))
+    .where(
+      and(
+        eq(schema.campaigns.companyUserId, companyUserId),
+        eq(schema.campaigns.kind, "brand")
+      )
+    )
     .orderBy(desc(schema.campaigns.createdAt));
   return rows.map(({ c, applicantCount }) => toCard(c, Number(applicantCount)));
 }
@@ -148,7 +155,7 @@ export async function getCompanyCampaign(
     .from(schema.campaigns)
     .where(eq(schema.campaigns.id, id))
     .limit(1);
-  if (!c || c.companyUserId !== companyUserId) return null;
+  if (!c || c.kind !== "brand" || c.companyUserId !== companyUserId) return null;
   const applicants = await loadApplicants(id);
   // 적합도순 정렬 + 최상위 후보 추천 배지 (지원 2명 이상, 미선정 상태일 때만)
   const cam = {
@@ -176,7 +183,13 @@ export async function getAgencyFeed(
   const open = await db
     .select()
     .from(schema.campaigns)
-    .where(and(eq(schema.campaigns.status, "open"), gte(schema.campaigns.deadline, today)))
+    .where(
+      and(
+        eq(schema.campaigns.kind, "brand"),
+        eq(schema.campaigns.status, "open"),
+        gte(schema.campaigns.deadline, today)
+      )
+    )
     .orderBy(asc(schema.campaigns.deadline));
 
   let myCats = new Set<string>();
@@ -223,7 +236,7 @@ export async function getFeedCampaign(id: string): Promise<CampaignCard | null> 
     .from(schema.campaigns)
     .where(eq(schema.campaigns.id, id))
     .limit(1);
-  return c ? toCard(c, 0) : null;
+  return c && c.kind === "brand" ? toCard(c, 0) : null;
 }
 
 // ── 소속사: 지원 ──────────────────────
@@ -242,7 +255,8 @@ export async function applyToCampaign(input: {
     .from(schema.campaigns)
     .where(eq(schema.campaigns.id, input.campaignId))
     .limit(1);
-  if (!c) return { ok: false, error: "캠페인을 찾을 수 없어요" };
+  // 모집 공고(casting)는 역할 단위 지원 — data/casting.ts applyToRole 로만
+  if (!c || c.kind !== "brand") return { ok: false, error: "캠페인을 찾을 수 없어요" };
   if (c.status !== "open" || c.deadline < todayKST())
     return { ok: false, error: "이미 마감된 캠페인이에요" };
 
@@ -291,7 +305,7 @@ export async function selectApplication(
     .from(schema.campaigns)
     .where(eq(schema.campaigns.id, campaignId))
     .limit(1);
-  if (!c || c.companyUserId !== companyUserId)
+  if (!c || c.kind !== "brand" || c.companyUserId !== companyUserId)
     return { ok: false, error: "권한이 없어요" };
   if (c.status === "awarded")
     return { ok: false, error: "이미 선정이 끝난 캠페인이에요" };
@@ -408,6 +422,7 @@ export async function closeCampaign(id: string, companyUserId: string) {
     .where(
       and(
         eq(schema.campaigns.id, id),
+        eq(schema.campaigns.kind, "brand"),
         eq(schema.campaigns.companyUserId, companyUserId),
         eq(schema.campaigns.status, "open")
       )
@@ -427,6 +442,7 @@ export async function extendDeadline(
     .where(
       and(
         eq(schema.campaigns.id, id),
+        eq(schema.campaigns.kind, "brand"),
         eq(schema.campaigns.companyUserId, companyUserId),
         ne(schema.campaigns.status, "awarded")
       )
