@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/wordmark";
+import { BUSINESS } from "@/lib/business";
 import { SITE } from "@/lib/site";
 
 // 개인정보처리방침 — 스토어(Play·App Store) 제출 필수 페이지.
@@ -97,6 +98,10 @@ export default function PrivacyPage() {
 
         <section className="mb-7">
           <h2 className="mb-2 text-[18px] font-bold">6. 문의처</h2>
+          <p className="mb-1">
+            운영자: {BUSINESS.name} (대표 {BUSINESS.ceo}, 사업자등록번호{" "}
+            {BUSINESS.bizNumber}) · {BUSINESS.address}
+          </p>
           <p>
             개인정보 관련 문의:{" "}
             <a

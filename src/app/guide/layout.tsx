@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/wordmark";
 import { getT } from "@/lib/i18n/server";
+import { BusinessInfo } from "@/components/business-info";
 
 export default async function GuideLayout({
   children,
@@ -48,6 +49,9 @@ export default async function GuideLayout({
               {t("footer.appPage")}
             </Link>
           </span>
+        </div>
+        <div className="mx-auto max-w-3xl px-5 pb-8">
+          <BusinessInfo />
         </div>
       </footer>
     </div>

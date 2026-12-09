@@ -12,6 +12,7 @@
 // 다크 전용이다 — 이 푸터가 붙는 공개 페이지는 모두 광고주(company) 다크 크롬이다.
 import Link from "next/link";
 import { StoreBadges } from "./store-badges";
+import { BusinessInfo } from "./business-info";
 import { getT } from "@/lib/i18n/server";
 
 export async function SiteFooter() {
@@ -61,9 +62,7 @@ export async function SiteFooter() {
           </nav>
         </div>
 
-        <p className="mt-8 text-[11px] text-white/25">
-          © 2026 XONG · www.xong.co.kr
-        </p>
+        <BusinessInfo className="mt-8 border-t border-white/6 pt-6" />
       </div>
     </footer>
   );

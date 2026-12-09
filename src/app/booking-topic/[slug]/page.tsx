@@ -7,6 +7,7 @@ import { BOOKING_TOPICS, getBookingTopic } from "@/lib/booking-topics";
 import { getPublicArtists } from "@/lib/data/artists";
 import { getT } from "@/lib/i18n/server";
 import { SITE, absoluteUrl } from "@/lib/site";
+import { BusinessInfo } from "@/components/business-info";
 
 export const dynamicParams = false;
 export const revalidate = 3600;
@@ -314,6 +315,9 @@ export default async function BookingTopicPage({
           <Link href="/guide" className="hover:text-white/70">
             {t("bookingTopic.footerGuideLink")}
           </Link>
+        </div>
+        <div className="mx-auto max-w-3xl px-5 pb-8">
+          <BusinessInfo />
         </div>
       </footer>
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/wordmark";
+import { BUSINESS } from "@/lib/business";
 import { SITE } from "@/lib/site";
 
 // 이용약관 — 스토어(Play·App Store) 제출 필수 페이지. UGC 무관용 원칙 포함(App Store 1.2 대비).
@@ -169,6 +170,10 @@ export default function TermsPage() {
 
         <section className="mb-7">
           <h2 className="mb-2 text-[18px] font-bold">8. 문의처</h2>
+          <p className="mb-1">
+            운영자: {BUSINESS.name} (대표 {BUSINESS.ceo}, 사업자등록번호{" "}
+            {BUSINESS.bizNumber}) · {BUSINESS.address}
+          </p>
           <p>
             약관 및 서비스 관련 문의:{" "}
             <a
