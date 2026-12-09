@@ -2,7 +2,7 @@
 // 전자상거래법상 사이트 하단 표시 항목. 바뀌면 여기 한 곳만 고친다.
 export const BUSINESS = {
   name: "일점오 협동조합",
-  ceo: "김영수",
+  ceo: "이해달",
   bizNumber: "734-87-01947",
   address: "경기도 용인시 기흥구 상미로42번길 4(신갈동)",
   brand: "XONG 1.5",
