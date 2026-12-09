@@ -52,6 +52,7 @@ import {
   X,
 } from "lucide-react";
 import { FieldBlock } from "./field-block";
+import { PROFILE_THEMES, themeOf } from "@/lib/profile-themes";
 
 // 카테고리별 추천 태그 — 뭘 적을지 모를 때 클릭으로 바로 추가.
 const TAG_SUGGESTIONS: Record<ArtistCategory, string[]> = {
@@ -95,6 +96,8 @@ type Draft = {
   fieldVisibility: Record<string, FieldVisibility>;
   /** 카테고리 전용 스펙 — profileExtras.spec */
   spec: Record<string, unknown>;
+  /** 공개 프로필 테마 — profileExtras.theme */
+  theme: string;
   presetFee?: number;
   presetIncludes: string;
   presetNote: string;
@@ -140,6 +143,7 @@ export function ArtistEditor({
     weightKg: artist.weightKg,
     fieldVisibility: artist.fieldVisibility ?? {},
     spec: ((artist.profileExtras?.spec ?? {}) as Record<string, unknown>),
+    theme: themeOf(artist.profileExtras),
     presetFee: artist.quotePreset?.baseFee,
     presetIncludes: artist.quotePreset?.includes ?? "",
     presetNote: artist.quotePreset?.note ?? "",
@@ -318,7 +322,11 @@ export function ArtistEditor({
           heightCm: showHeight ? (draft.heightCm ?? null) : null,
           weightKg: showWeight ? (draft.weightKg ?? null) : null,
           fieldVisibility: draft.fieldVisibility,
-          profileExtras: { ...(artist.profileExtras ?? {}), spec: draft.spec },
+          profileExtras: {
+            ...(artist.profileExtras ?? {}),
+            spec: draft.spec,
+            theme: draft.theme,
+          },
           ...(isCreator
             ? {}
             : {
@@ -373,6 +381,55 @@ export function ArtistEditor({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
+          {/* ── 0. 홈페이지 테마 ── */}
+          <div id="blk-theme">
+            <FieldBlock
+              title={t("agency.block.theme")}
+              hint={t("agency.block.themeHint")}
+              summary={PROFILE_THEMES.find((x) => x.id === draft.theme)?.label}
+              done
+              open={!!open.theme}
+              onToggle={() => toggle("theme")}
+            >
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {PROFILE_THEMES.map((th) => {
+                  const active = draft.theme === th.id;
+                  return (
+                    <button
+                      key={th.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => set("theme", th.id)}
+                      className={cn(
+                        "premium-ease rounded-xl border-2 p-3 text-left",
+                        active
+                          ? "border-brand-500 bg-brand-50"
+                          : "border-neutral-200 hover:border-neutral-300"
+                      )}
+                    >
+                      {/* 스와치 — 지면·잉크·강조 세 색이 그 테마의 전부다 */}
+                      <span
+                        className="flex h-14 w-full overflow-hidden rounded-lg"
+                        aria-hidden
+                      >
+                        {th.swatch.map((c) => (
+                          <span key={c} className="flex-1" style={{ background: c }} />
+                        ))}
+                      </span>
+                      <span className="mt-2 block text-sm font-bold">{th.label}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-neutral-500">
+                        {th.hint}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-neutral-400">
+                {t("agency.block.themeNotice")}
+              </p>
+            </FieldBlock>
+          </div>
+
           {/* ── 1. 프로필 헤드 ── */}
           <div id="blk-head">
             <FieldBlock

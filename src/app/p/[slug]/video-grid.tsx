@@ -22,9 +22,9 @@ export function VideoGrid({ videos }: { videos: ArtistVideo[] }) {
           href={v.meta.href}
           target="_blank"
           rel="noopener noreferrer nofollow"
-          className="group overflow-hidden rounded-xl bg-white/[0.04] ring-1 ring-white/8 transition-colors hover:bg-white/[0.07]"
+          className="group overflow-hidden rounded-xl pf-bg-4 ring-1 pf-rg-8 transition-colors pf-hv-bg-7"
         >
-          <div className="relative aspect-video overflow-hidden bg-white/[0.03]">
+          <div className="relative aspect-video overflow-hidden pf-bg-3">
             {v.meta.thumbnail ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -34,7 +34,7 @@ export function VideoGrid({ videos }: { videos: ArtistVideo[] }) {
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-xs font-semibold uppercase tracking-wider text-white/25">
+              <div className="flex h-full w-full items-center justify-center text-xs font-semibold uppercase tracking-wider pf-tx-25">
                 {v.meta.kind}
               </div>
             )}
@@ -45,7 +45,7 @@ export function VideoGrid({ videos }: { videos: ArtistVideo[] }) {
             </span>
           </div>
           {v.title && (
-            <p className="truncate px-3.5 py-2.5 text-sm text-white/75 group-hover:text-white">
+            <p className="truncate px-3.5 py-2.5 text-sm pf-tx-75 pf-gh-tx-100">
               {v.title}
             </p>
           )}

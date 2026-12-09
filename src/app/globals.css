@@ -281,3 +281,258 @@ body {
     break-inside: avoid;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   아티스트 프로필 테마 (홈페이지 분위기)
+   ──────────────────────────────────────────────────────────────
+   아티스트는 이미지·문구만 넣고, 레이아웃·간격·타이포는 우리가 고정한다.
+   그래서 누가 채워도 결과가 무너지지 않는다(빌더와 다른 점).
+   테마는 CSS 변수 세트 교체일 뿐이라 섹션 구조·SEO·구조화 데이터는 그대로다.
+   ══════════════════════════════════════════════════════════════ */
+
+/* 기본 — 스튜디오 다크 (지금까지의 프로필) */
+.pf {
+  --pf-bg: #0a0a0b;
+  --pf-ink: 255 255 255;          /* 본문 잉크 RGB — alpha 유틸리티가 이 위에 얹힌다 */
+  --pf-accent: #ff6b35;
+  --pf-accent-ink: #0a0a0b;
+  --pf-panel: rgb(var(--pf-ink) / 0.04);
+  --pf-line: rgb(var(--pf-ink) / 0.1);
+  --pf-radius: 1rem;
+  --pf-display: var(--font-display, inherit);
+  --pf-display-weight: 900;
+  --pf-display-style: normal;
+  --pf-display-tracking: -0.03em;
+  background: var(--pf-bg);
+}
+
+/* 1) 볼드 — 애시드 컬러블록. 페스티벌 포스터 문법.
+      무대·음악 콘텐츠가 있는 아이돌·가수·인플루언서에 맞는다. */
+.pf-bold {
+  --pf-bg: #141414;
+  --pf-ink: 247 246 235;          /* 순백이 아니라 크림 — 애시드 컬러와 부딪히지 않는다 */
+  --pf-accent: #ceff00;           /* 라임 */
+  --pf-accent-ink: #141414;
+  --pf-pop-1: #ff3eba;            /* 핫핑크 */
+  --pf-pop-2: #4a60ff;            /* 일렉트릭 블루 */
+  --pf-pop-3: #31a362;            /* 그린 */
+  --pf-panel: rgb(var(--pf-ink) / 0.06);
+  --pf-line: rgb(var(--pf-ink) / 0.14);
+  --pf-radius: 1rem;
+  --pf-display-tracking: -0.045em;
+  --pf-display-style: italic;     /* 라틴만 기울인다 — 한글 합성 이탤릭은 깨진다 */
+}
+
+/* 테마 공통 유틸 — 페이지가 하드코딩 색 대신 이걸 쓴다 */
+.pf-surface { background: var(--pf-panel); }
+.pf-hairline { box-shadow: inset 0 0 0 1px var(--pf-line); }
+.pf-accent-bg { background: var(--pf-accent); color: var(--pf-accent-ink); }
+.pf-accent-fg { color: var(--pf-accent); }
+.pf-rounded { border-radius: var(--pf-radius); }
+
+/* 디스플레이 타이포 — 이탤릭은 라틴 글자에만 적용해 한글이 기울지 않게 한다 */
+.pf-display {
+  font-weight: var(--pf-display-weight);
+  letter-spacing: var(--pf-display-tracking);
+  line-height: 1.05;
+  word-break: keep-all;
+}
+.pf-bold .pf-display {
+  font-family: "Archivo", var(--font-display, inherit);
+  font-stretch: 105%;
+}
+/* 라틴 문자만 기울임 — :lang 대신 명시 span으로 감싸는 대신, 전체 폰트에
+   italic을 주되 한글 폴백 폰트는 synthesis를 끈다 */
+.pf-bold .pf-display:lang(en) { font-style: italic; }
+.pf-bold { font-synthesis-style: none; }
+
+/* 컬러블록 패널 — 볼드 테마에서만 등장. 통계·CTA 같은 강조 블록에 쓴다 */
+.pf-block-1 { background: var(--pf-pop-1, var(--pf-panel)); color: #141414; }
+.pf-block-2 { background: var(--pf-pop-2, var(--pf-panel)); color: #f7f6eb; }
+.pf-block-3 { background: var(--pf-accent, var(--pf-panel)); color: var(--pf-accent-ink); }
+
+/* 잉크 토큰 유틸 — 라이트/다크 테마 양쪽에서 같은 클래스가 동작하도록
+   흰색 알파 유틸리티(text-white/40 등)를 --pf-ink 기반으로 치환한 것. */
+.pf-tx-3 { color: rgb(var(--pf-ink) / 0.03); }
+.pf-rg-3 { --tw-ring-color: rgb(var(--pf-ink) / 0.03); }
+.pf-bg-3 { background-color: rgb(var(--pf-ink) / 0.03); }
+.pf-bd-3 { border-color: rgb(var(--pf-ink) / 0.03); }
+.pf-dv-3 > * + * { border-color: rgb(var(--pf-ink) / 0.03); }
+.pf-tx-4 { color: rgb(var(--pf-ink) / 0.04); }
+.pf-rg-4 { --tw-ring-color: rgb(var(--pf-ink) / 0.04); }
+.pf-bg-4 { background-color: rgb(var(--pf-ink) / 0.04); }
+.pf-bd-4 { border-color: rgb(var(--pf-ink) / 0.04); }
+.pf-dv-4 > * + * { border-color: rgb(var(--pf-ink) / 0.04); }
+.pf-tx-5 { color: rgb(var(--pf-ink) / 0.05); }
+.pf-rg-5 { --tw-ring-color: rgb(var(--pf-ink) / 0.05); }
+.pf-bg-5 { background-color: rgb(var(--pf-ink) / 0.05); }
+.pf-bd-5 { border-color: rgb(var(--pf-ink) / 0.05); }
+.pf-dv-5 > * + * { border-color: rgb(var(--pf-ink) / 0.05); }
+.pf-tx-6 { color: rgb(var(--pf-ink) / 0.06); }
+.pf-rg-6 { --tw-ring-color: rgb(var(--pf-ink) / 0.06); }
+.pf-bg-6 { background-color: rgb(var(--pf-ink) / 0.06); }
+.pf-bd-6 { border-color: rgb(var(--pf-ink) / 0.06); }
+.pf-dv-6 > * + * { border-color: rgb(var(--pf-ink) / 0.06); }
+.pf-tx-7 { color: rgb(var(--pf-ink) / 0.07); }
+.pf-rg-7 { --tw-ring-color: rgb(var(--pf-ink) / 0.07); }
+.pf-bg-7 { background-color: rgb(var(--pf-ink) / 0.07); }
+.pf-bd-7 { border-color: rgb(var(--pf-ink) / 0.07); }
+.pf-dv-7 > * + * { border-color: rgb(var(--pf-ink) / 0.07); }
+.pf-tx-8 { color: rgb(var(--pf-ink) / 0.08); }
+.pf-rg-8 { --tw-ring-color: rgb(var(--pf-ink) / 0.08); }
+.pf-bg-8 { background-color: rgb(var(--pf-ink) / 0.08); }
+.pf-bd-8 { border-color: rgb(var(--pf-ink) / 0.08); }
+.pf-dv-8 > * + * { border-color: rgb(var(--pf-ink) / 0.08); }
+.pf-tx-10 { color: rgb(var(--pf-ink) / 0.1); }
+.pf-rg-10 { --tw-ring-color: rgb(var(--pf-ink) / 0.1); }
+.pf-bg-10 { background-color: rgb(var(--pf-ink) / 0.1); }
+.pf-bd-10 { border-color: rgb(var(--pf-ink) / 0.1); }
+.pf-dv-10 > * + * { border-color: rgb(var(--pf-ink) / 0.1); }
+.pf-tx-12 { color: rgb(var(--pf-ink) / 0.12); }
+.pf-rg-12 { --tw-ring-color: rgb(var(--pf-ink) / 0.12); }
+.pf-bg-12 { background-color: rgb(var(--pf-ink) / 0.12); }
+.pf-bd-12 { border-color: rgb(var(--pf-ink) / 0.12); }
+.pf-dv-12 > * + * { border-color: rgb(var(--pf-ink) / 0.12); }
+.pf-tx-15 { color: rgb(var(--pf-ink) / 0.15); }
+.pf-rg-15 { --tw-ring-color: rgb(var(--pf-ink) / 0.15); }
+.pf-bg-15 { background-color: rgb(var(--pf-ink) / 0.15); }
+.pf-bd-15 { border-color: rgb(var(--pf-ink) / 0.15); }
+.pf-dv-15 > * + * { border-color: rgb(var(--pf-ink) / 0.15); }
+.pf-tx-25 { color: rgb(var(--pf-ink) / 0.25); }
+.pf-rg-25 { --tw-ring-color: rgb(var(--pf-ink) / 0.25); }
+.pf-bg-25 { background-color: rgb(var(--pf-ink) / 0.25); }
+.pf-bd-25 { border-color: rgb(var(--pf-ink) / 0.25); }
+.pf-dv-25 > * + * { border-color: rgb(var(--pf-ink) / 0.25); }
+.pf-tx-30 { color: rgb(var(--pf-ink) / 0.3); }
+.pf-rg-30 { --tw-ring-color: rgb(var(--pf-ink) / 0.3); }
+.pf-bg-30 { background-color: rgb(var(--pf-ink) / 0.3); }
+.pf-bd-30 { border-color: rgb(var(--pf-ink) / 0.3); }
+.pf-dv-30 > * + * { border-color: rgb(var(--pf-ink) / 0.3); }
+.pf-tx-35 { color: rgb(var(--pf-ink) / 0.35); }
+.pf-rg-35 { --tw-ring-color: rgb(var(--pf-ink) / 0.35); }
+.pf-bg-35 { background-color: rgb(var(--pf-ink) / 0.35); }
+.pf-bd-35 { border-color: rgb(var(--pf-ink) / 0.35); }
+.pf-dv-35 > * + * { border-color: rgb(var(--pf-ink) / 0.35); }
+.pf-tx-40 { color: rgb(var(--pf-ink) / 0.4); }
+.pf-rg-40 { --tw-ring-color: rgb(var(--pf-ink) / 0.4); }
+.pf-bg-40 { background-color: rgb(var(--pf-ink) / 0.4); }
+.pf-bd-40 { border-color: rgb(var(--pf-ink) / 0.4); }
+.pf-dv-40 > * + * { border-color: rgb(var(--pf-ink) / 0.4); }
+.pf-tx-45 { color: rgb(var(--pf-ink) / 0.45); }
+.pf-rg-45 { --tw-ring-color: rgb(var(--pf-ink) / 0.45); }
+.pf-bg-45 { background-color: rgb(var(--pf-ink) / 0.45); }
+.pf-bd-45 { border-color: rgb(var(--pf-ink) / 0.45); }
+.pf-dv-45 > * + * { border-color: rgb(var(--pf-ink) / 0.45); }
+.pf-tx-50 { color: rgb(var(--pf-ink) / 0.5); }
+.pf-rg-50 { --tw-ring-color: rgb(var(--pf-ink) / 0.5); }
+.pf-bg-50 { background-color: rgb(var(--pf-ink) / 0.5); }
+.pf-bd-50 { border-color: rgb(var(--pf-ink) / 0.5); }
+.pf-dv-50 > * + * { border-color: rgb(var(--pf-ink) / 0.5); }
+.pf-tx-60 { color: rgb(var(--pf-ink) / 0.6); }
+.pf-rg-60 { --tw-ring-color: rgb(var(--pf-ink) / 0.6); }
+.pf-bg-60 { background-color: rgb(var(--pf-ink) / 0.6); }
+.pf-bd-60 { border-color: rgb(var(--pf-ink) / 0.6); }
+.pf-dv-60 > * + * { border-color: rgb(var(--pf-ink) / 0.6); }
+.pf-tx-70 { color: rgb(var(--pf-ink) / 0.7); }
+.pf-rg-70 { --tw-ring-color: rgb(var(--pf-ink) / 0.7); }
+.pf-bg-70 { background-color: rgb(var(--pf-ink) / 0.7); }
+.pf-bd-70 { border-color: rgb(var(--pf-ink) / 0.7); }
+.pf-dv-70 > * + * { border-color: rgb(var(--pf-ink) / 0.7); }
+.pf-tx-75 { color: rgb(var(--pf-ink) / 0.75); }
+.pf-rg-75 { --tw-ring-color: rgb(var(--pf-ink) / 0.75); }
+.pf-bg-75 { background-color: rgb(var(--pf-ink) / 0.75); }
+.pf-bd-75 { border-color: rgb(var(--pf-ink) / 0.75); }
+.pf-dv-75 > * + * { border-color: rgb(var(--pf-ink) / 0.75); }
+.pf-tx-80 { color: rgb(var(--pf-ink) / 0.8); }
+.pf-rg-80 { --tw-ring-color: rgb(var(--pf-ink) / 0.8); }
+.pf-bg-80 { background-color: rgb(var(--pf-ink) / 0.8); }
+.pf-bd-80 { border-color: rgb(var(--pf-ink) / 0.8); }
+.pf-dv-80 > * + * { border-color: rgb(var(--pf-ink) / 0.8); }
+.pf-tx-85 { color: rgb(var(--pf-ink) / 0.85); }
+.pf-rg-85 { --tw-ring-color: rgb(var(--pf-ink) / 0.85); }
+.pf-bg-85 { background-color: rgb(var(--pf-ink) / 0.85); }
+.pf-bd-85 { border-color: rgb(var(--pf-ink) / 0.85); }
+.pf-dv-85 > * + * { border-color: rgb(var(--pf-ink) / 0.85); }
+.pf-tx-90 { color: rgb(var(--pf-ink) / 0.9); }
+.pf-rg-90 { --tw-ring-color: rgb(var(--pf-ink) / 0.9); }
+.pf-bg-90 { background-color: rgb(var(--pf-ink) / 0.9); }
+.pf-bd-90 { border-color: rgb(var(--pf-ink) / 0.9); }
+.pf-dv-90 > * + * { border-color: rgb(var(--pf-ink) / 0.9); }
+.pf-tx-100 { color: rgb(var(--pf-ink) / 1.0); }
+.pf-rg-100 { --tw-ring-color: rgb(var(--pf-ink) / 1.0); }
+.pf-bg-100 { background-color: rgb(var(--pf-ink) / 1.0); }
+.pf-bd-100 { border-color: rgb(var(--pf-ink) / 1.0); }
+.pf-dv-100 > * + * { border-color: rgb(var(--pf-ink) / 1.0); }
+
+/* hover 변형 — Tailwind hover:는 커스텀 클래스에 안 붙으므로 따로 정의 */
+.pf-hv-bg-7:hover { background-color: rgb(var(--pf-ink) / 0.07); }
+.pf-hv-tx-7:hover { color: rgb(var(--pf-ink) / 0.07); }
+.pf-hv-bg-10:hover { background-color: rgb(var(--pf-ink) / 0.1); }
+.pf-hv-tx-10:hover { color: rgb(var(--pf-ink) / 0.1); }
+.pf-hv-bg-12:hover { background-color: rgb(var(--pf-ink) / 0.12); }
+.pf-hv-tx-12:hover { color: rgb(var(--pf-ink) / 0.12); }
+.pf-hv-bg-100:hover { background-color: rgb(var(--pf-ink) / 1.0); }
+.pf-hv-tx-100:hover { color: rgb(var(--pf-ink) / 1.0); }
+.pf-ground { background-color: var(--pf-bg); }
+
+/* 2) 에디토리얼 — 스위스 그리드. 웜그레이 지면에 잉크와 레드 하나.
+      사진과 이력이 주인공인 배우·모델에 맞는다. */
+.pf-editorial {
+  --pf-bg: #ececec;
+  --pf-ink: 24 24 24;             /* 니어블랙 잉크 — 라이트 지면 */
+  --pf-accent: #ff4949;           /* 레드 하나만 */
+  --pf-accent-ink: #ffffff;
+  --pf-panel: rgb(var(--pf-ink) / 0.05);
+  --pf-line: rgb(var(--pf-ink) / 0.14);
+  --pf-radius: 0.25rem;           /* 거의 각진 — 그리드 감각 */
+  --pf-display-tracking: 0.01em;
+  color: rgb(var(--pf-ink));
+}
+/* 대문자 마이크로 라벨 — 이 톤의 핵심 문법 */
+.pf-editorial h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pf-editorial .pf-display {
+  font-family: "Archivo", var(--font-display, inherit);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 1.1;
+}
+/* 상하단 페이드 — 히어로가 지면으로 녹아들게 */
+.pf-editorial .pf-fade-top::before,
+.pf-editorial .pf-fade-bottom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22%;
+  pointer-events: none;
+  z-index: 5;
+}
+.pf-editorial .pf-fade-bottom::after {
+  bottom: 0;
+  background: linear-gradient(to bottom, transparent, var(--pf-bg));
+}
+
+/* group-hover 변형 + 액센트 글로우 + 히어로 그라디언트(테마 배경으로 수렴) */
+.group:hover .pf-gh-tx-100 { color: rgb(var(--pf-ink)); }
+.pf-accent-glow { background: var(--pf-accent); opacity: 0.2; }
+.pf-hero-fade {
+  background: linear-gradient(
+    to top,
+    var(--pf-bg),
+    color-mix(in srgb, var(--pf-bg) 65%, transparent) 45%,
+    color-mix(in srgb, var(--pf-bg) 25%, transparent)
+  );
+}
+.pf-hero-placeholder {
+  background:
+    radial-gradient(120% 90% at 20% 0%, color-mix(in srgb, var(--pf-accent) 28%, transparent), transparent 60%),
+    var(--pf-bg);
+}
+
+/* hover 링 변형 */
+.pf-hv-rg-25:hover { --tw-ring-color: rgb(var(--pf-ink) / 0.25); }
+.pf-hv-rg-35:hover { --tw-ring-color: rgb(var(--pf-ink) / 0.35); }
+.pf-hv-rg-40:hover { --tw-ring-color: rgb(var(--pf-ink) / 0.4); }

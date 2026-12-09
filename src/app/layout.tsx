@@ -95,6 +95,12 @@ export default async function RootLayout({
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
+        {/* 프로필 '볼드' 테마의 디스플레이 서체 — 라틴 헤비 이탤릭.
+            한글은 Pretendard가 받는다(한글 합성 이탤릭은 깨지므로 기울이지 않는다). */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,800;0,900;1,800;1,900&display=swap"
+        />
         {/* 사이트 전역 구조화 데이터 — Organization + WebSite (검색·AI 개요 신뢰 시그널) */}
         <script
           type="application/ld+json"

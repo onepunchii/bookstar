@@ -23,8 +23,8 @@ export function CreditsTimeline({
     return (
       <ul className="space-y-2.5">
         {recentWork.map((w, i) => (
-          <li key={i} className="flex items-start gap-2.5 text-[15px] text-white/70">
-            <Sparkles className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-400" />
+          <li key={i} className="flex items-start gap-2.5 text-[15px] pf-tx-70">
+            <Sparkles className="mt-1 h-3.5 w-3.5 shrink-0 pf-accent-fg" />
             <span style={{ wordBreak: "keep-all" }}>{w}</span>
           </li>
         ))}
@@ -47,7 +47,7 @@ export function CreditsTimeline({
       ))}
       {tail.length > 0 && (
         <details className="group pt-1">
-          <summary className="cursor-pointer list-none py-2 text-sm font-semibold text-brand-400 marker:content-none hover:text-brand-300">
+          <summary className="cursor-pointer list-none py-2 text-sm font-semibold pf-accent-fg marker:content-none hover:opacity-70">
             {moreLabel.replace("{n}", String(tail.length))}
           </summary>
           <div className="space-y-1 pt-1">
@@ -68,7 +68,7 @@ function CreditRow({ credit, prev }: { credit: ArtistCredit; prev?: ArtistCredit
     <div className="flex items-baseline gap-3 py-1.5">
       <span
         className={cn(
-          "w-11 shrink-0 text-sm tabular-nums text-white/35",
+          "w-11 shrink-0 text-sm tabular-nums pf-tx-35",
           repeat && "opacity-0"
         )}
       >
@@ -76,20 +76,20 @@ function CreditRow({ credit, prev }: { credit: ArtistCredit; prev?: ArtistCredit
       </span>
       <div className="min-w-0 flex-1" style={{ wordBreak: "keep-all" }}>
         {credit.type && (
-          <span className="mr-2 rounded bg-white/8 px-1.5 py-0.5 text-[11px] font-semibold text-white/50">
+          <span className="mr-2 rounded pf-bg-8 px-1.5 py-0.5 text-[11px] font-semibold pf-tx-50">
             {credit.type}
           </span>
         )}
-        <span className="text-[15px] text-white/85">{credit.title}</span>
+        <span className="text-[15px] pf-tx-85">{credit.title}</span>
         {credit.role && (
-          <span className="ml-1.5 text-sm text-white/45">{credit.role}</span>
+          <span className="ml-1.5 text-sm pf-tx-45">{credit.role}</span>
         )}
         {credit.org && (
-          <span className="ml-1.5 text-xs text-white/30">{credit.org}</span>
+          <span className="ml-1.5 text-xs pf-tx-30">{credit.org}</span>
         )}
       </div>
       {credit.highlighted && (
-        <span className="shrink-0 text-[10px] font-bold text-brand-400">★</span>
+        <span className="shrink-0 text-[10px] font-bold pf-accent-fg">★</span>
       )}
     </div>
   );

@@ -34,41 +34,41 @@ export function ChannelStrip({
       {items.map((c, i) => (
         <div
           key={i}
-          className="rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/8"
+          className="rounded-xl pf-bg-4 p-4 ring-1 pf-rg-8"
         >
           <div className="flex items-center gap-1.5">
-            <p className="truncate text-[11px] font-semibold text-white/40">
+            <p className="truncate text-[11px] font-semibold pf-tx-40">
               {PLATFORM_LABEL[c.platform] ?? c.platform}
             </p>
             {c.source === "oauth" && (
-              <BadgeCheck className="h-3 w-3 shrink-0 text-brand-400" />
+              <BadgeCheck className="h-3 w-3 shrink-0 pf-accent-fg" />
             )}
           </div>
           {c.handle && (
-            <p className="truncate text-[11px] text-white/30">{c.handle}</p>
+            <p className="truncate text-[11px] pf-tx-30">{c.handle}</p>
           )}
 
           {c.followers ? (
-            <p className="mt-2 text-xl font-black tabular-nums text-white">
+            <p className="mt-2 text-xl font-black tabular-nums pf-tx-100">
               {formatFollowers(c.followers, locale)}
             </p>
           ) : null}
 
           <div className="mt-1 space-y-0.5">
             {c.engagementRate ? (
-              <p className="text-xs tabular-nums text-brand-400">
+              <p className="text-xs tabular-nums pf-accent-fg">
                 {labels.engagement} {c.engagementRate}%
               </p>
             ) : null}
             {c.avgViews ? (
-              <p className="text-xs tabular-nums text-white/45">
+              <p className="text-xs tabular-nums pf-tx-45">
                 ~{formatFollowers(c.avgViews, locale)}
               </p>
             ) : null}
           </div>
 
           {c.source !== "oauth" && (c.followers || c.engagementRate) ? (
-            <p className="mt-2 text-[10px] text-white/25">
+            <p className="mt-2 text-[10px] pf-tx-25">
               {labels.selfReported}
             </p>
           ) : null}

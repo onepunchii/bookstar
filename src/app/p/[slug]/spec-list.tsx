@@ -16,24 +16,24 @@ export function SpecList({
 }) {
   if (!rows.length) return null;
   return (
-    <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-2">
+    <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl pf-bg-10 ring-1 pf-rg-10 sm:grid-cols-2">
       {rows.map((r) => (
         <div
           key={r.key}
           className={cn(
-            "flex items-baseline gap-3 bg-[#0a0a0b] px-4 py-3.5",
+            "flex items-baseline gap-3 pf-ground px-4 py-3.5",
             r.wide && "sm:col-span-2"
           )}
         >
-          <dt className="w-20 shrink-0 text-xs font-semibold text-white/40">
+          <dt className="w-20 shrink-0 text-xs font-semibold pf-tx-40">
             {r.label}
           </dt>
           <dd
-            className="min-w-0 flex-1 text-[15px] text-white/85"
+            className="min-w-0 flex-1 text-[15px] pf-tx-85"
             style={{ wordBreak: "keep-all" }}
           >
             {r.locked ? (
-              <span className="inline-flex items-center gap-1.5 text-sm text-white/35">
+              <span className="inline-flex items-center gap-1.5 text-sm pf-tx-35">
                 <Lock className="h-3.5 w-3.5" />
                 {lockedLabel}
               </span>

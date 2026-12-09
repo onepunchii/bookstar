@@ -29,6 +29,8 @@ import { CreditsTimeline } from "./credits-timeline";
 import { VideoGrid } from "./video-grid";
 import { ChannelStrip } from "./channel-strip";
 import { ShareButton } from "./share-button";
+import { themeClass, themeOf } from "@/lib/profile-themes";
+import { cn } from "@/lib/utils";
 
 // SNS 입력(@핸들 또는 URL) → 실제 링크
 function instagramHref(v?: string): string | null {
@@ -302,7 +304,13 @@ export default async function ArtistPublicPage({ params }: PageProps) {
   ].slice(0, 6);
 
   return (
-    <div className="min-h-dvh overflow-x-clip bg-[#0a0a0b] text-white">
+    // 테마는 CSS 변수 세트 교체 — 섹션 구조·앵커·JSON-LD는 그대로라 SEO에 영향이 없다
+    <div
+      className={cn(
+        "min-h-dvh overflow-x-clip pf-tx-100",
+        themeClass(themeOf(artist.profileExtras))
+      )}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -318,7 +326,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
             <Wordmark height={18} />
           </Link>
           <div className="flex items-center gap-1">
-            <span className="rounded-full bg-black/40 px-3 py-1 text-[11px] font-semibold text-white/60 backdrop-blur">
+            <span className="rounded-full bg-black/40 px-3 py-1 text-[11px] font-semibold pf-tx-60 backdrop-blur">
               {t("profile.publicBadge")}
             </span>
             <SafetyMenu
@@ -344,17 +352,17 @@ export default async function ArtistPublicPage({ params }: PageProps) {
             className="absolute inset-0 h-full w-full object-cover object-top"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-500/25 via-[#141416] to-black">
-            <span className="absolute inset-0 flex items-center justify-center text-[10rem] font-black text-white/10 sm:text-[16rem]">
+          <div className="absolute inset-0 pf-hero-placeholder">
+            <span className="absolute inset-0 flex items-center justify-center text-[10rem] font-black pf-tx-10 sm:text-[16rem]">
               {artist.name.slice(0, 1)}
             </span>
           </div>
         )}
         {/* 아래로 갈수록 페이지 배경에 녹아드는 그라디언트 */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0b] via-[#0a0a0b]/35 to-black/25" />
+        <div className="absolute inset-0 pf-hero-fade" />
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-24 top-1/4 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl"
+          className="pointer-events-none absolute -right-24 top-1/4 h-72 w-72 rounded-full pf-accent-glow blur-3xl"
         />
 
         {/* 히어로 하단 정보 */}
@@ -364,13 +372,13 @@ export default async function ArtistPublicPage({ params }: PageProps) {
               {artist.categories.map((c) => (
                 <span
                   key={c}
-                  className="rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-white backdrop-blur"
+                  className="rounded-full pf-bg-12 px-3 py-1 text-xs font-semibold pf-tx-100 backdrop-blur"
                 >
                   {t(`category.${c}`)}
                 </span>
               ))}
               {artist.verified && (
-                <span className="flex items-center gap-1 rounded-full bg-brand-500 px-3 py-1 text-xs font-bold text-white">
+                <span className="flex items-center gap-1 rounded-full pf-accent-bg px-3 py-1 text-xs font-bold">
                   <BadgeCheck className="h-3 w-3" /> {t("profile.verifiedAgency")}
                 </span>
               )}
@@ -378,12 +386,12 @@ export default async function ArtistPublicPage({ params }: PageProps) {
             <h1 className="display-kr mt-4 text-5xl font-black tracking-tight sm:text-7xl">
               {resolveArtistName(artist, locale)}
             </h1>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
+            <p className="mt-3 max-w-xl text-base leading-relaxed pf-tx-70 sm:text-lg">
               {artist.tagline}
             </p>
-            <p className="mt-3 text-sm text-white/45">
+            <p className="mt-3 text-sm pf-tx-45">
               {t("profile.affiliation")}{" "}
-              <span className="text-white/75">{artist.agencyName}</span>
+              <span className="pf-tx-75">{artist.agencyName}</span>
             </p>
           </div>
         </div>
@@ -396,7 +404,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
-                className="premium-ease inline-flex items-center rounded-full bg-white/8 px-3.5 py-1.5 text-xs font-semibold text-white/70 ring-1 ring-white/10 hover:text-white hover:ring-white/35"
+                className="premium-ease inline-flex items-center rounded-full pf-bg-8 px-3.5 py-1.5 text-xs font-semibold pf-tx-70 ring-1 pf-rg-10 pf-hv-tx-100 pf-hv-rg-35"
               >
                 {item.label}
               </a>
@@ -407,9 +415,9 @@ export default async function ArtistPublicPage({ params }: PageProps) {
 
       {/* 통계 스트립 — 글래스 카드 */}
       <div className="mx-auto mt-5 max-w-4xl px-4 sm:px-6">
-        <div className="grid grid-cols-3 divide-x divide-white/8 rounded-2xl bg-white/[0.04] py-5 ring-1 ring-white/10 backdrop-blur">
+        <div className="grid grid-cols-3 divide-x pf-dv-8 rounded-2xl pf-bg-4 py-5 ring-1 pf-rg-10 backdrop-blur">
           <div className="px-4 text-center sm:px-6">
-            <p className="flex items-center justify-center gap-1.5 text-xs text-white/40">
+            <p className="flex items-center justify-center gap-1.5 text-xs pf-tx-40">
               <Users className="h-3 w-3" /> {followerLabel}
             </p>
             <p className="mt-1 text-2xl font-black sm:text-3xl">
@@ -417,20 +425,20 @@ export default async function ArtistPublicPage({ params }: PageProps) {
             </p>
           </div>
           <div className="px-4 text-center sm:px-6">
-            <p className="flex items-center justify-center gap-1.5 text-xs text-white/40">
+            <p className="flex items-center justify-center gap-1.5 text-xs pf-tx-40">
               <TrendingUp className="h-3 w-3" /> {t("profile.responseRate")}
             </p>
-            <p className="mt-1 text-2xl font-black text-brand-400 sm:text-3xl">
+            <p className="mt-1 text-2xl font-black pf-accent-fg sm:text-3xl">
               {artist.responseRate}%
             </p>
           </div>
           <div className="px-4 text-center sm:px-6">
-            <p className="flex items-center justify-center gap-1.5 text-xs text-white/40">
+            <p className="flex items-center justify-center gap-1.5 text-xs pf-tx-40">
               <Clock className="h-3 w-3" /> {t("profile.avgResponse")}
             </p>
             <p className="mt-1 text-2xl font-black sm:text-3xl">
               {artist.responseHours}
-              <span className="ml-1 text-lg font-bold text-white/40">
+              <span className="ml-1 text-lg font-bold pf-tx-40">
                 {t("profile.hoursUnit")}
               </span>
             </p>
@@ -445,14 +453,14 @@ export default async function ArtistPublicPage({ params }: PageProps) {
           {/* 태그 */}
           {artist.tags.length > 0 && (
             <section>
-              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-white/40">
+              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider pf-tx-40">
                 Tag
               </h2>
               <div className="flex flex-wrap gap-1.5">
                 {artist.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full bg-white/8 px-3 py-1 text-xs font-medium text-white/70"
+                    className="rounded-full pf-bg-8 px-3 py-1 text-xs font-medium pf-tx-70"
                   >
                     {tag}
                   </span>
@@ -464,7 +472,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
           {/* 프로필 스펙시트 — 광고주가 3초 안에 훑는 라벨:값 격자 */}
           {hasSpec && (
             <section id="spec" className="scroll-mt-24">
-              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-white/40">
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider pf-tx-40">
                 {t("profile.spec.heading")}
               </h2>
               <SpecList rows={specRows} lockedLabel={t("profile.spec.locked")} />
@@ -474,11 +482,11 @@ export default async function ArtistPublicPage({ params }: PageProps) {
           {/* 소개 */}
           {artist.bio && (
             <section className="scroll-mt-24">
-              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-white/40">
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider pf-tx-40">
                 {t("profile.about.heading")}
               </h2>
               <p
-                className="whitespace-pre-line text-[15px] leading-[1.85] text-white/75"
+                className="whitespace-pre-line text-[15px] leading-[1.85] pf-tx-75"
                 style={{ wordBreak: "keep-all" }}
               >
                 {artist.bio}
@@ -489,7 +497,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
           {/* 채널 실적 — 인플루언서·아이돌. 팔로워보다 참여율이 먼저다 */}
           {hasChannels && (
             <section id="channels" className="scroll-mt-24">
-              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-white/40">
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider pf-tx-40">
                 {t("profile.channels.heading")}
               </h2>
               <ChannelStrip
@@ -507,7 +515,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
           {/* 활동 이력 — 앵커 id는 #work 유지(외부 링크·기존 목차 호환) */}
           {hasWork && (
             <section id="work" className="scroll-mt-24">
-              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-white/40">
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider pf-tx-40">
                 {SECTION.work}
               </h2>
               <CreditsTimeline
@@ -521,7 +529,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
           {/* 대표 영상 */}
           {hasVideos && (
             <section id="video" className="scroll-mt-24">
-              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-white/40">
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider pf-tx-40">
                 {t("profile.videos.heading")}
               </h2>
               <VideoGrid videos={artist.videos!} />
@@ -531,7 +539,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
           {/* 갤러리 */}
           {hasGallery && (
             <section id="photos" className="scroll-mt-24">
-              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-white/40">
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider pf-tx-40">
                 {SECTION.photos}
               </h2>
               {/* 3:4 세로 비율 — 정사각 크롭은 배우·모델 전신컷의 머리·발을 잘라먹는다.
@@ -543,7 +551,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group overflow-hidden rounded-xl ring-1 ring-white/10"
+                    className="group overflow-hidden rounded-xl ring-1 pf-rg-10"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -561,7 +569,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
           {/* 유튜브 최근 영상 — 채널 연동 시 카드 가로 스크롤 */}
           {artist.youtube && (
             <section id="youtube" className="scroll-mt-24">
-              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-white/40">
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider pf-tx-40">
                 {SECTION.youtube}
               </h2>
               <YoutubeVideos channel={artist.youtube} dark />
@@ -570,10 +578,10 @@ export default async function ArtistPublicPage({ params }: PageProps) {
 
           {/* 가능 일정 */}
           <section id="availability" className="scroll-mt-24">
-            <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-white/40">
+            <h2 className="mb-4 text-xs font-bold uppercase tracking-wider pf-tx-40">
               {SECTION.availability}
             </h2>
-            <div className="rounded-2xl bg-white/[0.04] p-6 ring-1 ring-white/10">
+            <div className="rounded-2xl pf-bg-4 p-6 ring-1 pf-rg-10">
               <MonthAvailability schedule={schedule} dark />
             </div>
           </section>
@@ -581,32 +589,32 @@ export default async function ArtistPublicPage({ params }: PageProps) {
 
         {/* 우측 CTA (모바일에선 위로) */}
         <aside id="booking" className="order-first scroll-mt-24 lg:order-last">
-          <div className="sticky top-6 space-y-3 rounded-2xl bg-white/[0.05] p-6 ring-1 ring-white/10 backdrop-blur">
-            <p className="text-xs font-bold uppercase tracking-wider text-white/40">
+          <div className="sticky top-6 space-y-3 rounded-2xl pf-bg-5 p-6 ring-1 pf-rg-10 backdrop-blur">
+            <p className="text-xs font-bold uppercase tracking-wider pf-tx-40">
               Booking
             </p>
-            <p className="text-2xl font-black text-white">
+            <p className="text-2xl font-black pf-tx-100">
               {formatBudget(artist.budgetRange[0], locale)}
-              <span className="text-base font-bold text-white/40">~</span>
+              <span className="text-base font-bold pf-tx-40">~</span>
             </p>
-            <p className="text-xs text-white/45">
+            <p className="text-xs pf-tx-45">
               {t("profile.budgetNote")}
             </p>
 
             <Link
               href={`/booking/new?artist=${artist.slug}`}
-              className="premium-ease mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-sm font-bold text-white hover:bg-brand-600"
+              className="premium-ease mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl pf-accent-bg text-sm font-bold transition-opacity hover:opacity-90"
             >
               <MessageSquare className="h-4 w-4" />
               {t("profile.bookingCta")}
             </Link>
-            <p className="text-center text-[11px] text-white/40">
+            <p className="text-center text-[11px] pf-tx-40">
               {t("profile.feeNote", { n: artist.responseHours })}
             </p>
 
-            <div className="my-4 h-px bg-white/10" />
+            <div className="my-4 h-px pf-bg-10" />
 
-            <p className="text-xs font-bold uppercase tracking-wider text-white/40">
+            <p className="text-xs font-bold uppercase tracking-wider pf-tx-40">
               Follow
             </p>
             <div className="flex gap-2">
@@ -616,7 +624,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
-                  className="flex h-10 flex-1 items-center justify-center rounded-lg ring-1 ring-white/15 text-white/60 transition-colors hover:text-white hover:ring-white/40"
+                  className="flex h-10 flex-1 items-center justify-center rounded-lg ring-1 pf-rg-15 pf-tx-60 transition-colors pf-hv-tx-100 pf-hv-rg-40"
                 >
                   <InstagramIcon className="h-4 w-4" />
                 </a>
@@ -627,7 +635,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="YouTube"
-                  className="flex h-10 flex-1 items-center justify-center rounded-lg ring-1 ring-white/15 text-white/60 transition-colors hover:text-white hover:ring-white/40"
+                  className="flex h-10 flex-1 items-center justify-center rounded-lg ring-1 pf-rg-15 pf-tx-60 transition-colors pf-hv-tx-100 pf-hv-rg-40"
                 >
                   <YoutubeIcon className="h-4 w-4" />
                 </a>
@@ -636,7 +644,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
               {/* 제출용 자료 — 오프라인 제출물에 프로필 URL·QR이 박혀 다시 유입이 된다 */}
               <Link
                 href={`/p/${slug}/kit`}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-white/6 text-sm font-semibold text-white/70 ring-1 ring-white/10 transition-colors hover:bg-white/10 hover:text-white"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl pf-bg-6 text-sm font-semibold pf-tx-70 ring-1 pf-rg-10 transition-colors pf-hv-bg-10 pf-hv-tx-100"
               >
                 <FileText className="h-4 w-4" />
                 {t("profile.kitCta")}
@@ -648,21 +656,21 @@ export default async function ArtistPublicPage({ params }: PageProps) {
 
       {/* 섭외 안내 FAQ — "{이름} 섭외" 검색 인텐트 대응 (스키마와 동일 내용) */}
       <section id="faq" className="mx-auto max-w-4xl scroll-mt-24 px-4 pb-14 sm:px-6">
-        <h2 className="display-kr text-lg font-bold text-white sm:text-xl">
+        <h2 className="display-kr text-lg font-bold pf-tx-100 sm:text-xl">
           {t("profile.faqHeading", { name: artist.name })}
         </h2>
         <div className="mt-4 space-y-2.5">
           {bookingFaq.map((f, i) => (
             <details
               key={i}
-              className="group rounded-2xl bg-white/[0.03] ring-1 ring-white/10"
+              className="group rounded-2xl pf-bg-3 ring-1 pf-rg-10"
             >
-              <summary className="cursor-pointer list-none px-5 py-3.5 text-[15px] font-semibold text-white/90 marker:content-none">
-                <span className="mr-2 text-brand-400">Q.</span>
+              <summary className="cursor-pointer list-none px-5 py-3.5 text-[15px] font-semibold pf-tx-90 marker:content-none">
+                <span className="mr-2 pf-accent-fg">Q.</span>
                 {f.q}
               </summary>
               <p
-                className="px-5 pb-4 text-sm leading-[1.8] text-white/60"
+                className="px-5 pb-4 text-sm leading-[1.8] pf-tx-60"
                 style={{ wordBreak: "keep-all" }}
               >
                 {f.a}
@@ -675,7 +683,7 @@ export default async function ArtistPublicPage({ params }: PageProps) {
       {/* 관련 문서 — 같은 공개 프로필 템플릿끼리 내부링크 클러스터(네이버 관련문서·크롤 경로) */}
       {relatedArtists.length > 0 && (
         <section className="mx-auto max-w-4xl px-4 pb-16 sm:px-6">
-          <h2 className="display-kr text-lg font-bold text-white sm:text-xl">
+          <h2 className="display-kr text-lg font-bold pf-tx-100 sm:text-xl">
             {t("booking.viewOtherArtists")}
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -683,15 +691,15 @@ export default async function ArtistPublicPage({ params }: PageProps) {
               <Link
                 key={a.id}
                 href={`/@${a.slug}`}
-                className="premium-ease group rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10 hover:bg-white/[0.07] hover:ring-white/25"
+                className="premium-ease group rounded-2xl pf-bg-4 p-4 ring-1 pf-rg-10 pf-hv-bg-7 pf-hv-rg-25"
               >
-                <p className="text-[11px] font-semibold text-white/40">
+                <p className="text-[11px] font-semibold pf-tx-40">
                   {t(`category.${a.category}`)}
                 </p>
-                <p className="mt-1 truncate text-[15px] font-bold text-white/90 group-hover:text-white">
+                <p className="mt-1 truncate text-[15px] font-bold pf-tx-90 pf-gh-tx-100">
                   {a.name}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-white/45">
+                <p className="mt-0.5 truncate text-xs pf-tx-45">
                   {a.tagline}
                 </p>
               </Link>
@@ -701,11 +709,11 @@ export default async function ArtistPublicPage({ params }: PageProps) {
       )}
 
       {/* 푸터 */}
-      <footer className="border-t border-white/8">
-        <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-2 px-4 py-6 text-xs text-white/35 sm:flex-row sm:items-center sm:px-6">
+      <footer className="border-t pf-bd-8">
+        <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-2 px-4 py-6 text-xs pf-tx-35 sm:flex-row sm:items-center sm:px-6">
           <p>
             {t("profile.footerPre")}{" "}
-            <Link href="/" className="font-semibold text-white/80">
+            <Link href="/" className="font-semibold pf-tx-80">
               xong
             </Link>
             {t("profile.footerPost")}

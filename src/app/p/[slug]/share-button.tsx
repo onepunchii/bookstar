@@ -29,10 +29,10 @@ export function ShareButton({ url }: { url: string }) {
     <button
       onClick={share}
       aria-label={t("profile.share")}
-      className="flex h-10 flex-1 items-center justify-center rounded-lg text-white/60 ring-1 ring-white/15 transition-colors hover:text-white hover:ring-white/40"
+      className="flex h-10 flex-1 items-center justify-center rounded-lg pf-tx-60 ring-1 pf-rg-15 transition-colors pf-hv-tx-100 pf-hv-rg-40"
     >
       {copied ? (
-        <Check className="h-4 w-4 text-brand-500" />
+        <Check className="h-4 w-4 pf-accent-fg" />
       ) : (
         <Share2 className="h-4 w-4" />
       )}
