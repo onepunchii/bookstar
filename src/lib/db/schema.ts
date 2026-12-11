@@ -73,6 +73,11 @@ export const users = pgTable("users", {
   accountType: text("account_type").notNull().default("personal"),
   // 최초 로그인 후 역할 선택(광고주/소속사) 완료 여부 — false면 역할 선택 모달 노출
   onboarded: boolean("onboarded").notNull().default(false),
+  // 관리자 권한 — 슈퍼관리자(role=admin, ADMIN_KAKAO_IDS)가 가입자에게 부여한다.
+  // role 과 별개라 원래 역할(광고주·소속사 등)은 그대로 유지된다. 권한 확인은 매 요청 DB 조회.
+  isAdmin: boolean("is_admin").notNull().default(false),
+  adminGrantedBy: uuid("admin_granted_by"),
+  adminGrantedAt: timestamp("admin_granted_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

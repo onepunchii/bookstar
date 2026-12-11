@@ -4,15 +4,15 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
-import { getSessionUser } from "@/lib/data/session";
+import { requireAdmin } from "@/lib/data/admin";
 import { sendEmail } from "@/lib/outreach/resend";
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await getSessionUser();
-  if (!user || user.role !== "admin") {
+  const user = await requireAdmin();
+  if (!user) {
     return NextResponse.json({ error: "관리자 전용" }, { status: 403 });
   }
   const { id } = await params;

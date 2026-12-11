@@ -2,16 +2,10 @@
 import { NextResponse } from "next/server";
 import { desc, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
-import { getSessionUser } from "@/lib/data/session";
+import { requireAdmin } from "@/lib/data/admin";
 
 const PRIORITY: Record<string, number> = { agency: 100, creator: 50, company: 10 };
 const SEGMENTS = ["agency", "creator", "company"] as const;
-
-async function requireAdmin() {
-  const user = await getSessionUser();
-  if (!user || user.role !== "admin") return null;
-  return user;
-}
 
 export async function POST(req: Request) {
   if (!(await requireAdmin())) {

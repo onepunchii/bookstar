@@ -1,13 +1,70 @@
 // 관리자 대시보드 데이터 — 전체 가입자·유입·섭외 현황 집계.
-// users.role='admin' 계정만 접근(페이지에서 가드).
-import { desc, eq, sql } from "drizzle-orm";
+//
+// 권한 두 단계:
+// - 슈퍼관리자: users.role='admin' (env ADMIN_KAKAO_IDS 로만 정해진다 — upsert-user.ts)
+// - 관리자: users.is_admin=true — 슈퍼관리자가 가입자 화면에서 부여·회수
+// 로그인 토큰(JWT)에 박힌 role 이 아니라 매 요청 DB 를 본다 → 부여·회수가 즉시 반영된다.
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { getSessionUser, type SessionUser } from "@/lib/data/session";
 
-// 관리자 여부 가드 — 각 관리자 페이지 상단에서 호출.
-export async function requireAdmin(): Promise<SessionUser | null> {
+export type AdminUser = SessionUser & { isSuper: boolean };
+
+/** 이 유저가 관리자(슈퍼 포함)인지 DB 기준으로. 조회 실패는 권한 없음(fail-closed). */
+export async function adminAccessFor(
+  userId: string
+): Promise<{ isAdmin: boolean; isSuper: boolean }> {
+  try {
+    const db = getDb();
+    const [u] = await db
+      .select({ role: schema.users.role, isAdmin: schema.users.isAdmin })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1);
+    if (!u) return { isAdmin: false, isSuper: false };
+    const isSuper = u.role === "admin";
+    return { isAdmin: isSuper || u.isAdmin, isSuper };
+  } catch {
+    return { isAdmin: false, isSuper: false };
+  }
+}
+
+// 관리자 여부 가드 — 각 관리자 페이지·API 상단에서 호출.
+export async function requireAdmin(): Promise<AdminUser | null> {
   const user = await getSessionUser();
-  return user && user.role === "admin" ? user : null;
+  if (!user) return null;
+  const a = await adminAccessFor(user.id);
+  return a.isAdmin ? { ...user, isSuper: a.isSuper } : null;
+}
+
+// 슈퍼관리자 전용 가드 — 관리자 권한 부여·회수.
+export async function requireSuperAdmin(): Promise<AdminUser | null> {
+  const admin = await requireAdmin();
+  return admin?.isSuper ? admin : null;
+}
+
+/**
+ * 관리자 권한 부여·회수. 슈퍼관리자(role=admin)는 대상이 될 수 없고, 자기 자신도 바꿀 수 없다.
+ * 호출 전에 requireSuperAdmin 으로 권한을 확인할 것.
+ */
+export async function setUserAdmin(
+  targetUserId: string,
+  grant: boolean,
+  byUserId: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (targetUserId === byUserId) return { ok: false, error: "내 권한은 바꿀 수 없어요" };
+  const db = getDb();
+  const res = await db
+    .update(schema.users)
+    .set(
+      grant
+        ? { isAdmin: true, adminGrantedBy: byUserId, adminGrantedAt: new Date() }
+        : { isAdmin: false, adminGrantedBy: null, adminGrantedAt: null }
+    )
+    .where(and(eq(schema.users.id, targetUserId), ne(schema.users.role, "admin")))
+    .returning({ id: schema.users.id });
+  if (!res.length) return { ok: false, error: "바꿀 수 없는 계정이에요" };
+  return { ok: true };
 }
 
 export interface AdminOverview {
@@ -154,6 +211,8 @@ export interface AdminUserRow {
   phone: string | null;
   email: string | null;
   kakaoId: string | null;
+  isAdmin: boolean; // 부여된 관리자(슈퍼관리자는 role=admin 으로 구분)
+  adminGrantedAt: string | null;
   createdAt: string;
 }
 
@@ -172,6 +231,8 @@ export async function getAdminUsers(): Promise<AdminUserRow[]> {
     phone: u.phone,
     email: u.email,
     kakaoId: u.kakaoId,
+    isAdmin: u.isAdmin,
+    adminGrantedAt: u.adminGrantedAt ? u.adminGrantedAt.toISOString() : null,
     createdAt: u.createdAt.toISOString(),
   }));
 }

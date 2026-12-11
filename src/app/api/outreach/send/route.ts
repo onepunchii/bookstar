@@ -12,7 +12,7 @@
 import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
-import { getSessionUser } from "@/lib/data/session";
+import { requireAdmin } from "@/lib/data/admin";
 import { sendEmail, siteUrl } from "@/lib/outreach/resend";
 import { buildOutreachEmail, type OutreachSegment } from "@/lib/outreach/templates";
 
@@ -135,8 +135,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const user = await getSessionUser();
-  if (!user || user.role !== "admin") {
+  const user = await requireAdmin();
+  if (!user) {
     return NextResponse.json({ error: "관리자 전용" }, { status: 403 });
   }
   const body = (await req.json().catch(() => ({}))) as { limit?: number };

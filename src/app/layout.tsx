@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppShell } from "@/components/app-shell";
+import { adminAccessFor } from "@/lib/data/admin";
 import { ErrorReporter } from "@/components/error-reporter";
 import NativeBridge from "@/components/native-bridge";
 import VisitBeacon from "@/components/visit-beacon";
@@ -77,7 +78,10 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await auth();
-  const isAdmin = session?.user?.role === "admin";
+  // 관리자 링크 노출 — 토큰 role 이 아니라 DB 기준(부여·회수 즉시 반영)
+  const isAdmin = session?.user?.id
+    ? (await adminAccessFor(session.user.id)).isAdmin
+    : false;
   const agencyCapability = session?.user
     ? await getAgencyCapability()
     : "none";
