@@ -30,7 +30,8 @@ import {
   usesWeight,
 } from "@/lib/profile-fields";
 import {
-  CATEGORY_LABELS,
+  STAFF_GROUPS,
+  TALENT_CATEGORIES,
   type Artist,
   type ArtistCategory,
   type ArtistChannel,
@@ -63,6 +64,28 @@ const TAG_SUGGESTIONS: Record<ArtistCategory, string[]> = {
   influencer: ["유튜브출연", "SNS협업", "제품리뷰", "라이브커머스", "브이로그", "챌린지"],
   athlete: ["행사", "강연", "광고촬영", "브랜드모델", "원포인트레슨"],
   speaker: ["강연", "세미나", "기업특강", "동기부여", "북토크", "패널토론"],
+  musician: ["라이브공연", "축제", "버스킹", "OST", "작사작곡", "행사"],
+  dancer: ["안무", "뮤직비디오", "공연", "챌린지", "백업댄서", "행사"],
+  voice: ["내레이션", "더빙", "애니메이션", "광고", "오디오북", "게임"],
+  comedian: ["행사MC", "예능", "유튜브출연", "기업행사", "레크리에이션"],
+  extra: ["영화", "드라마", "광고촬영", "뮤직비디오", "당일가능"],
+  child: ["광고촬영", "드라마", "영화", "화보", "보호자동행"],
+  director: ["단편영화", "광고", "뮤직비디오", "다큐", "유튜브콘텐츠", "연극"],
+  assistant_director: ["스케줄링", "현장진행", "콘티", "광고", "영화"],
+  producer: ["기획", "예산관리", "광고", "유튜브콘텐츠", "공연제작"],
+  writer: ["시나리오", "광고카피", "구성작가", "웹드라마", "희곡"],
+  cinematographer: ["시네마카메라", "드론", "짐벌", "광고", "뮤직비디오"],
+  lighting: ["영화조명", "광고조명", "공연조명", "장비보유"],
+  sound: ["동시녹음", "믹싱", "현장음향", "공연음향", "장비보유"],
+  photographer: ["스틸", "프로필촬영", "화보", "행사촬영", "제품촬영"],
+  art: ["세트", "소품", "공간연출", "미술감독"],
+  stylist: ["의상", "스타일링", "광고", "화보", "시대극"],
+  makeup: ["헤어", "메이크업", "특수분장", "웨딩", "현장상주"],
+  editor: ["편집", "숏폼", "광고", "유튜브", "예고편"],
+  vfx: ["색보정", "합성", "모션그래픽", "3D", "DI"],
+  composer: ["OST", "광고음악", "편곡", "사운드디자인", "음악감독"],
+  choreographer: ["안무창작", "뮤직비디오", "공연", "챌린지", "레슨"],
+  casting_director: ["캐스팅", "오디션진행", "배우매칭", "광고"],
 };
 const COMMON_TAGS = ["기업행사", "신년회", "브랜드협업", "지방가능", "당일확정"];
 
@@ -628,8 +651,19 @@ export function ArtistEditor({
             >
               <div>
                 <Label>{t("agency.artistEditor.categoryLabel")}</Label>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(CATEGORY_LABELS) as ArtistCategory[]).map((c) => {
+                {/* 출연자·스태프 묶음별로 — 29개를 한 줄로 늘어놓으면 찾기 어렵다 */}
+                <div className="space-y-3">
+                  {[
+                    { label: t("category.kind.talent"), items: [...TALENT_CATEGORIES] as ArtistCategory[] },
+                    ...STAFF_GROUPS.map((g) => ({
+                      label: `${t("category.kind.staff")} · ${g.label}`,
+                      items: g.items as ArtistCategory[],
+                    })),
+                  ].map((g) => (
+                    <div key={g.label}>
+                      <p className="mb-1.5 text-xs font-semibold text-neutral-400">{g.label}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {g.items.map((c) => {
                     const on = cats.includes(c);
                     const primary = cats[0] === c;
                     return (
@@ -654,6 +688,9 @@ export function ArtistEditor({
                       </button>
                     );
                   })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
                 {cats.length > 1 && (
                   <p className="mt-2 text-xs text-neutral-400">

@@ -1,11 +1,64 @@
-export type ArtistCategory =
-  | "idol"
-  | "actor"
-  | "model"
-  | "mc"
-  | "influencer"
-  | "athlete"
-  | "speaker";
+// 카테고리 — 출연자(talent)와 스태프(staff) 두 갈래. 값은 artists.categories(jsonb 텍스트)에
+// 저장되므로 추가해도 DB 변경이 없다. 순서 = 화면 노출 순서.
+export const TALENT_CATEGORIES = [
+  "actor",
+  "model",
+  "idol",
+  "musician",
+  "dancer",
+  "voice",
+  "mc",
+  "comedian",
+  "influencer",
+  "athlete",
+  "speaker",
+  "extra",
+  "child",
+] as const;
+
+export const STAFF_CATEGORIES = [
+  "director",
+  "assistant_director",
+  "producer",
+  "writer",
+  "cinematographer",
+  "lighting",
+  "sound",
+  "photographer",
+  "art",
+  "stylist",
+  "makeup",
+  "editor",
+  "vfx",
+  "composer",
+  "choreographer",
+  "casting_director",
+] as const;
+
+export type TalentCategory = (typeof TALENT_CATEGORIES)[number];
+export type StaffCategory = (typeof STAFF_CATEGORIES)[number];
+export type ArtistCategory = TalentCategory | StaffCategory;
+export type CategoryKind = "talent" | "staff";
+
+/** 스태프 세부 묶음 — 가입·편집 화면에서 분야를 찾기 쉽게 */
+export const STAFF_GROUPS: { label: string; items: StaffCategory[] }[] = [
+  { label: "연출·제작", items: ["director", "assistant_director", "producer", "writer", "casting_director"] },
+  { label: "촬영·조명·음향", items: ["cinematographer", "lighting", "sound", "photographer"] },
+  { label: "미술·의상·분장", items: ["art", "stylist", "makeup"] },
+  { label: "후반·음악·안무", items: ["editor", "vfx", "composer", "choreographer"] },
+];
+
+const STAFF_SET = new Set<string>(STAFF_CATEGORIES);
+export function isStaffCategory(c: string): c is StaffCategory {
+  return STAFF_SET.has(c);
+}
+/** 프로필의 갈래 — 대표 카테고리(categories[0]) 기준 */
+export function categoryKindOf(categories: readonly string[]): CategoryKind {
+  return categories[0] && isStaffCategory(categories[0]) ? "staff" : "talent";
+}
+export function isArtistCategory(c: string): c is ArtistCategory {
+  return c in CATEGORY_LABELS;
+}
 
 export type EventType =
   | "행사"
@@ -258,13 +311,37 @@ export interface Manager {
 }
 
 export const CATEGORY_LABELS: Record<ArtistCategory, string> = {
-  idol: "아이돌",
+  // 출연자
   actor: "배우",
   model: "모델",
+  idol: "아이돌",
+  musician: "가수·뮤지션",
+  dancer: "댄서",
+  voice: "성우",
   mc: "MC",
+  comedian: "코미디언",
   influencer: "인플루언서",
   athlete: "스포츠",
   speaker: "강연자",
+  extra: "보조출연",
+  child: "아역",
+  // 스태프
+  director: "감독·연출",
+  assistant_director: "조연출",
+  producer: "PD·제작",
+  writer: "작가",
+  cinematographer: "촬영감독",
+  lighting: "조명",
+  sound: "동시녹음·음향",
+  photographer: "스틸·사진",
+  art: "미술·소품",
+  stylist: "의상·스타일리스트",
+  makeup: "헤어·메이크업",
+  editor: "편집",
+  vfx: "색보정·VFX",
+  composer: "작곡·음악감독",
+  choreographer: "안무가",
+  casting_director: "캐스팅디렉터",
 };
 
 export const STATUS_LABELS: Record<BookingStatus, string> = {

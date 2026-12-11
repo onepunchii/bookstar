@@ -85,9 +85,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // 2) 카테고리별 아티스트 목록 ("아이돌 섭외" 등 검색 유입)
+  // 등록된 사람이 없는 분야는 빈 목록 페이지라 넣지 않는다(얇은 페이지 색인 방지)
+  const usedCategories = new Set(artists.flatMap((a) => a.categories));
   const categoryPages: MetadataRoute.Sitemap = (
     Object.keys(CATEGORY_LABELS) as ArtistCategory[]
-  ).map((c) => ({
+  )
+    .filter((c) => usedCategories.has(c))
+    .map((c) => ({
     url: absoluteUrl(`/artists?category=${c}`),
     lastModified: now,
     changeFrequency: "weekly",

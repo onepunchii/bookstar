@@ -10,12 +10,13 @@ import {
 } from "@/lib/campaign-options";
 import { useAuthUi } from "@/lib/auth-ui-store";
 import { fileToWebP } from "@/lib/image";
-import { CATEGORY_LABELS } from "@/lib/types";
+import { CATEGORY_LABELS, TALENT_CATEGORIES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
 import { Check, ImagePlus, Loader2, Plus, X } from "lucide-react";
 
-const CATS = Object.entries(CATEGORY_LABELS) as [string, string][];
+// 광고주 캠페인은 출연자 섭외 — 스태프 분야는 캐스팅 공고(/casting)에서 모집한다
+const CATS = TALENT_CATEGORIES.map((c) => [c, CATEGORY_LABELS[c]] as [string, string]);
 const input =
   "w-full rounded-xl bg-white/[0.05] px-4 py-3 text-sm font-medium text-white ring-1 ring-white/12 placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-brand-500";
 

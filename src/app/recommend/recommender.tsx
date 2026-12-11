@@ -6,7 +6,7 @@ import { RatingStars } from "@/components/rating-stars";
 import { getRatingSummaryBySlug } from "@/lib/mock-data";
 import { recommend } from "@/lib/recommend";
 import {
-  CATEGORY_LABELS,
+  TALENT_CATEGORIES,
   formatBudget,
   formatFollowers,
   type Artist,
@@ -89,7 +89,8 @@ export function CastingRecommender({ artists }: { artists: Artist[] }) {
         <div>
           <p className={label}>{t("recommend.categoryLabel")}</p>
           <div className="flex flex-wrap gap-2">
-            {(Object.keys(CATEGORY_LABELS) as ArtistCategory[]).map((c) => (
+            {/* 광고주용 추천 — 출연자 분야만 */}
+            {TALENT_CATEGORIES.map((c) => (
               <button
                 key={c}
                 type="button"

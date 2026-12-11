@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/lib/db";
 import { normalizeSlug, validateSlug } from "@/lib/slug";
+import { isArtistCategory } from "@/lib/types";
 import { getSessionAgency, getSessionArtistId } from "@/lib/data/session";
 import { agencyArtistIdBySlug, artistIdBySlug } from "@/lib/data/ownership";
 import type {
@@ -128,7 +129,15 @@ export async function POST(req: Request) {
     if (body.name !== undefined) patch.name = body.name;
     if (body.groupName !== undefined) patch.groupName = body.groupName;
     if (body.tagline !== undefined) patch.tagline = body.tagline;
-    if (body.categories !== undefined) patch.categories = body.categories;
+    if (body.categories !== undefined) {
+      // 알 수 없는 값은 버린다 — 대표(첫) 카테고리가 메타·JSON-LD 를 결정하므로 빈 배열도 막는다
+      const cats = Array.isArray(body.categories)
+        ? [...new Set(body.categories.filter((c) => typeof c === "string" && isArtistCategory(c)))]
+        : [];
+      if (!cats.length)
+        return NextResponse.json({ error: "분야를 하나 이상 골라주세요" }, { status: 400 });
+      patch.categories = cats;
+    }
     if (body.tags !== undefined) patch.tags = body.tags;
     if (body.budgetMin !== undefined) patch.budgetMin = body.budgetMin;
     if (body.budgetMax !== undefined) patch.budgetMax = body.budgetMax;

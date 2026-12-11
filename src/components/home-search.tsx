@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  CATEGORY_LABELS,
   formatFollowers,
   type Artist,
   type ArtistCategory,
@@ -139,8 +138,8 @@ export function HomeSearch({ artists = [] }: { artists?: Artist[] }) {
                   {t("home.search.category")}
                 </p>
                 <div className="flex flex-wrap gap-1.5 px-1">
-                  {(Object.keys(CATEGORY_LABELS) as ArtistCategory[])
-                    .slice(0, 5)
+                  {/* 홈은 행사·광고 섭외 진입점 — 순서가 바뀐 전체 목록 대신 기존 대표 5개를 고정 */}
+                  {(["idol", "actor", "model", "mc", "influencer"] as ArtistCategory[])
                     .map((c) => (
                       <Link
                         key={c}

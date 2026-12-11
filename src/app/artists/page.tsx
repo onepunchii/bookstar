@@ -9,7 +9,13 @@ import { REGIONS } from "@/lib/profile-fields";
 import { getPublicArtists, getPublicScheduleMap } from "@/lib/data/artists";
 import { getT } from "@/lib/i18n/server";
 import { parseNL } from "@/lib/nl-search";
-import { CATEGORY_LABELS, type ArtistCategory } from "@/lib/types";
+import {
+  CATEGORY_LABELS,
+  STAFF_CATEGORIES,
+  TALENT_CATEGORIES,
+  isStaffCategory,
+  type ArtistCategory,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Sparkles } from "lucide-react";
 import { SearchBar } from "./search-bar";
@@ -96,10 +102,15 @@ export default async function ArtistsPage({
     budget?: string;
     region?: string;
     age?: string;
+    kind?: string;
   }>;
 }) {
   const { t } = await getT();
-  const { category, q, budget, region, age } = await searchParams;
+  const { category, q, budget, region, age, kind: kindParam } = await searchParams;
+  // 갈래 탭 — 세부 분야가 골라져 있으면 그 분야의 갈래를 따른다
+  const kind: "talent" | "staff" =
+    category && isStaffCategory(category) ? "staff" : kindParam === "staff" ? "staff" : "talent";
+  const kindCats: readonly ArtistCategory[] = kind === "staff" ? STAFF_CATEGORIES : TALENT_CATEGORIES;
   const budgetFilter =
     BUDGET_FILTERS.find((b) => b.key === budget) ?? BUDGET_FILTERS[0];
   const ageFilter = AGE_FILTERS.find((a) => a.key === age);
@@ -115,6 +126,14 @@ export default async function ArtistsPage({
   const filtered = artists.filter((a) => {
     if (category && !a.categories.includes(category as ArtistCategory))
       return false;
+    // 세부 분야 없이 탭만 고른 경우 — 그 갈래 분야가 하나라도 있으면 포함
+    // 분야 미입력 프로필은 출연자로 본다(기존 등록분 보호)
+    if (!category) {
+      const isKind = a.categories.length
+        ? a.categories.some((c) => kindCats.includes(c))
+        : kind === "talent";
+      if (!isKind) return false;
+    }
     if (
       budgetFilter.key !== "all" &&
       (a.budgetRange[0] > budgetFilter.max || a.budgetRange[1] < budgetFilter.min)
@@ -177,7 +196,15 @@ export default async function ArtistsPage({
 
   const buildQuery = (patch: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
-    const merged = { category, q, budget, region, age, ...patch };
+    const merged = {
+      kind: kind === "staff" ? "staff" : undefined,
+      category,
+      q,
+      budget,
+      region,
+      age,
+      ...patch,
+    };
     for (const [k, v] of Object.entries(merged)) if (v) params.set(k, v);
     const s = params.toString();
     return s ? `/artists?${s}` : "/artists";
@@ -241,8 +268,24 @@ export default async function ArtistsPage({
         </div>
       )}
 
+      {/* 갈래 탭 — 출연자 | 스태프 */}
+      <div className="mt-6 inline-flex rounded-full bg-white/5 p-1 ring-1 ring-white/10">
+        {(["talent", "staff"] as const).map((k) => (
+          <Link
+            key={k}
+            href={buildQuery({ kind: k === "staff" ? "staff" : undefined, category: undefined })}
+            className={cn(
+              "premium-ease rounded-full px-5 py-1.5 text-sm font-bold",
+              kind === k ? "bg-white text-neutral-900" : "text-white/55 hover:text-white"
+            )}
+          >
+            {t(`category.kind.${k}`)}
+          </Link>
+        ))}
+      </div>
+
       {/* Category filter */}
-      <div className="mt-4 flex gap-2 overflow-x-auto hide-scrollbar">
+      <div className="mt-3 flex gap-2 overflow-x-auto hide-scrollbar">
         <Link
           href={buildQuery({ category: undefined })}
           className={cn(
@@ -254,7 +297,7 @@ export default async function ArtistsPage({
         >
           {t("artists.browse.categoryAll")}
         </Link>
-        {(Object.keys(CATEGORY_LABELS) as ArtistCategory[]).map((c) => (
+        {kindCats.map((c) => (
           <Link
             key={c}
             href={buildQuery({ category: c })}

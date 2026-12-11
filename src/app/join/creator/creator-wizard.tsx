@@ -6,19 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { fileToWebP, type WebPResult } from "@/lib/image";
-import { CATEGORY_LABELS, type ArtistCategory } from "@/lib/types";
+import {
+  CATEGORY_LABELS,
+  STAFF_GROUPS,
+  TALENT_CATEGORIES,
+  isStaffCategory,
+  type ArtistCategory,
+  type CategoryKind,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
 import { ArrowRight, Camera, Check, Loader2, Sparkles } from "lucide-react";
 
-// 크리에이터·인플루언서용 카테고리 서브셋
-const CREATOR_CATEGORIES: ArtistCategory[] = [
-  "influencer",
-  "mc",
-  "model",
-  "athlete",
-  "speaker",
-];
+// SNS 핸들이 곧 활동 기반인 분야 — 이 분야만 2단계(SNS)에서 핸들을 필수로 받는다.
+// 배우·스태프는 SNS 가 없어도 가입할 수 있어야 한다(프로필 주소는 나중에 직접 지정).
+const SNS_FIRST: ArtistCategory[] = ["influencer"];
 
 const TAG_SUGGESTIONS = [
   "뷰티",
@@ -49,7 +51,9 @@ export function CreatorWizard() {
   const [step, setStep] = useState(0);
 
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<ArtistCategory>("influencer");
+  const [kind, setKind] = useState<CategoryKind>("talent");
+  const [category, setCategory] = useState<ArtistCategory>("actor");
+  const snsRequired = SNS_FIRST.includes(category);
   const [gender, setGender] = useState<"male" | "female" | "group">("female");
   const [region, setRegion] = useState(t("join.creator.regionDefault"));
 
@@ -74,7 +78,7 @@ export function CreatorWizard() {
 
   const canNext =
     (step === 0 && name.trim().length >= 2) ||
-    (step === 1 && handle.trim().length >= 2) ||
+    (step === 1 && (!snsRequired || handle.trim().length >= 2)) ||
     (step === 2 && baseFee && Number(baseFee) > 0) ||
     step === 3 ||
     step === 4;
@@ -98,7 +102,8 @@ export function CreatorWizard() {
     setSaving(true);
     setSaveError(null);
     const desiredSlug =
-      handle.replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase() || "creator";
+      handle.replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase() ||
+      (isStaffCategory(category) ? "crew" : "artist");
     try {
       const res = await fetch("/api/join/creator", {
         method: "POST",
@@ -199,22 +204,80 @@ export function CreatorWizard() {
             </div>
             <div>
               <Label>{t("join.creator.category")}</Label>
-              <div className="flex flex-wrap gap-2">
-                {CREATOR_CATEGORIES.map((c) => (
+              {/* 1) 갈래: 출연자 / 스태프 */}
+              <div className="mb-3 grid grid-cols-2 gap-2">
+                {(["talent", "staff"] as const).map((k) => (
                   <button
-                    key={c}
-                    onClick={() => setCategory(c)}
+                    key={k}
+                    type="button"
+                    onClick={() => {
+                      setKind(k);
+                      setCategory(k === "talent" ? "actor" : "director");
+                    }}
                     className={cn(
-                      "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-                      category === c
-                        ? "bg-brand-500 text-white"
-                        : "border border-neutral-200 text-neutral-600 hover:border-brand-500"
+                      "rounded-xl border px-4 py-3 text-left transition-colors",
+                      kind === k
+                        ? "border-brand-500 bg-brand-50"
+                        : "border-neutral-200 hover:border-brand-500"
                     )}
                   >
-                    {CATEGORY_LABELS[c]}
+                    <span className="block text-sm font-bold text-neutral-900">
+                      {t(`category.kind.${k}`)}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-neutral-500">
+                      {k === "talent" ? "배우·모델·가수·댄서·MC 등" : "감독·촬영·조명·분장·편집 등"}
+                    </span>
                   </button>
                 ))}
               </div>
+              {/* 2) 세부 분야 */}
+              {kind === "talent" ? (
+                <div className="flex flex-wrap gap-2">
+                  {TALENT_CATEGORIES.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setCategory(c)}
+                      className={cn(
+                        "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+                        category === c
+                          ? "bg-brand-500 text-white"
+                          : "border border-neutral-200 text-neutral-600 hover:border-brand-500"
+                      )}
+                    >
+                      {CATEGORY_LABELS[c]}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {STAFF_GROUPS.map((g) => (
+                    <div key={g.label}>
+                      <p className="mb-1.5 text-xs font-semibold text-neutral-400">{g.label}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {g.items.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => setCategory(c)}
+                            className={cn(
+                              "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+                              category === c
+                                ? "bg-brand-500 text-white"
+                                : "border border-neutral-200 text-neutral-600 hover:border-brand-500"
+                            )}
+                          >
+                            {CATEGORY_LABELS[c]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="mt-2 text-xs text-neutral-400">
+                대표 분야 하나만 고르세요. 다른 분야는 가입 후 프로필에서 더할 수 있어요.
+              </p>
             </div>
             <div>
               <Label>{t("join.creator.gender")}</Label>
@@ -258,11 +321,15 @@ export function CreatorWizard() {
             <div>
               <h2 className="text-xl font-black">{t("join.creator.step2")}</h2>
               <p className="mt-1 text-sm text-neutral-500">
-                {t("join.creator.step2Desc")}
+                {snsRequired
+                  ? t("join.creator.step2Desc")
+                  : "SNS가 없어도 괜찮아요. 비워두고 다음으로 넘어가면 돼요."}
               </p>
             </div>
             <div>
-              <Label htmlFor="w-handle">{t("join.creator.instaHandle")}</Label>
+              <Label htmlFor="w-handle">
+                {t("join.creator.instaHandle")} {!snsRequired && t("common.optional")}
+              </Label>
               <div className="flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 focus-within:border-brand-500">
                 <span className="text-sm font-bold text-neutral-400">@</span>
                 <input

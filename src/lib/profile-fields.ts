@@ -1,6 +1,7 @@
 // 프로필 확장 필드의 사전(dictionary)과 카테고리별 노출 규칙.
 // 편집기와 공개 프로필이 같은 정의를 공유해야 "입력한 것"과 "보이는 것"이 어긋나지 않는다.
 import type { Artist, ArtistCategory, EventType } from "./types";
+import { isStaffCategory } from "./types";
 
 // ── 활동 지역 — 국내 행사 섭외의 1순위 필터축 ──
 export const REGIONS = [
@@ -53,10 +54,19 @@ const CREDIT_TYPES_BY_CATEGORY: Partial<Record<ArtistCategory, string[]>> = {
   influencer: ["브랜드 협업", "유튜브", "인스타그램", "틱톡", "행사", "광고"],
   speaker: ["기업 강연", "공공기관", "대학", "방송", "컨퍼런스", "북토크"],
   athlete: ["리그·경기", "국가대표", "해설", "광고", "방송", "강연"],
+  musician: ["음반", "공연", "페스티벌", "OST", "방송", "행사"],
+  dancer: ["공연", "뮤직비디오", "방송", "광고", "콘서트", "대회"],
+  voice: ["애니메이션", "외화 더빙", "광고", "내레이션", "게임", "오디오북"],
+  comedian: ["방송", "공연", "행사", "유튜브", "광고"],
+  extra: ["영화", "드라마", "광고", "뮤직비디오", "웹드라마"],
+  child: ["광고", "드라마", "영화", "화보", "뮤직비디오"],
 };
+// 스태프는 분야가 달라도 참여 작품 유형이 같다
+const STAFF_CREDIT_TYPES = ["영화", "드라마", "광고", "뮤직비디오", "공연", "유튜브·숏폼", "웹드라마", "행사"];
 const CREDIT_TYPES_FALLBACK = ["행사", "광고", "방송", "공연", "기타"];
 
 export function creditTypesFor(categories: ArtistCategory[]): string[] {
+  if (categories.length && categories.every(isStaffCategory)) return STAFF_CREDIT_TYPES;
   const merged = categories.flatMap(
     (c) => CREDIT_TYPES_BY_CATEGORY[c] ?? []
   );
@@ -98,7 +108,7 @@ export const LANGUAGE_LEVELS = [
 
 // ── 신체 정보를 쓰는 카테고리 ──
 /** 신장은 배우·모델·아이돌의 실제 검색축. MC·강연자·인플루언서에겐 노출하지 않는다. */
-export const HEIGHT_CATEGORIES: ArtistCategory[] = ["actor", "model", "idol"];
+export const HEIGHT_CATEGORIES: ArtistCategory[] = ["actor", "model", "idol", "dancer", "extra", "child"];
 /** 체중은 업계에서도 검색축이 아니라 확인용 — 배우·모델만, 기본 비공개 */
 export const WEIGHT_CATEGORIES: ArtistCategory[] = ["actor", "model"];
 
@@ -139,6 +149,25 @@ export interface SpecFieldDef {
   publicRow?: boolean;
   suffix?: string;
 }
+
+// 스태프 공통 — 분야가 달라도 섭외자가 먼저 보는 건 주요 분야·장비·활동 형태
+const STAFF_COMMON: SpecFieldDef[] = [
+    {
+      key: "workFields",
+      label: "주요 분야",
+      ui: "chips",
+      publicRow: true,
+      options: ["영화", "드라마", "광고", "뮤직비디오", "공연", "유튜브·숏폼", "행사"],
+    },
+    { key: "equipment", label: "보유·운용 장비", ui: "text", publicRow: true },
+    {
+      key: "workStyle",
+      label: "활동 형태",
+      ui: "segmented",
+      publicRow: true,
+      options: ["프리랜서", "팀·회사 소속"],
+    },
+  ];
 
 const CATEGORY_SPEC: Partial<Record<ArtistCategory, SpecFieldDef[]>> = {
   idol: [
@@ -199,6 +228,92 @@ const CATEGORY_SPEC: Partial<Record<ArtistCategory, SpecFieldDef[]>> = {
       options: ["현역", "은퇴"],
     },
   ],
+  musician: [
+    {
+      key: "genres",
+      label: "장르",
+      ui: "chips",
+      publicRow: true,
+      options: ["발라드", "인디", "록", "재즈", "힙합", "R&B", "트로트", "클래식", "국악", "어쿠스틱"],
+    },
+    { key: "teamType", label: "팀 구성", ui: "segmented", publicRow: true, options: ["솔로", "듀오", "밴드"] },
+    { key: "runningTimeMin", label: "공연 가능 시간", ui: "number", publicRow: true, suffix: "분" },
+  ],
+  dancer: [
+    {
+      key: "danceGenres",
+      label: "장르",
+      ui: "chips",
+      publicRow: true,
+      options: ["K-팝", "힙합", "걸스힙합", "왁킹", "하우스", "현대무용", "발레", "한국무용", "재즈"],
+    },
+    { key: "teamType", label: "팀 구성", ui: "segmented", publicRow: true, options: ["솔로", "크루"] },
+  ],
+  voice: [
+    {
+      key: "voiceTypes",
+      label: "가능 음역·톤",
+      ui: "chips",
+      publicRow: true,
+      options: ["소년", "소녀", "청년", "중년", "노년", "내레이션", "외국어"],
+    },
+  ],
+  extra: [
+    { key: "playableAgeMin", label: "출연 가능 연령 (최소)", ui: "number", suffix: "세" },
+    { key: "playableAgeMax", label: "출연 가능 연령 (최대)", ui: "number", suffix: "세" },
+  ],
+  child: [
+    {
+      key: "guardian",
+      label: "보호자 동행",
+      ui: "segmented",
+      publicRow: true,
+      options: ["항상 동행", "협의"],
+    },
+  ],
+  cinematographer: STAFF_COMMON,
+  director: STAFF_COMMON,
+  assistant_director: STAFF_COMMON,
+  producer: STAFF_COMMON,
+  writer: STAFF_COMMON,
+  lighting: STAFF_COMMON,
+  sound: STAFF_COMMON,
+  photographer: STAFF_COMMON,
+  art: STAFF_COMMON,
+  stylist: STAFF_COMMON,
+  makeup: [
+    {
+      key: "makeupSpecialties",
+      label: "전문 분야",
+      ui: "chips",
+      publicRow: true,
+      options: ["뷰티", "헤어", "특수분장", "시대극", "바디페인팅"],
+    },
+    ...STAFF_COMMON,
+  ],
+  editor: [
+    {
+      key: "tools",
+      label: "사용 툴",
+      ui: "chips",
+      publicRow: true,
+      options: ["Premiere Pro", "Final Cut", "DaVinci Resolve", "Avid", "After Effects", "CapCut"],
+    },
+    ...STAFF_COMMON,
+  ],
+  vfx: [
+    {
+      key: "tools",
+      label: "사용 툴",
+      ui: "chips",
+      publicRow: true,
+      options: ["DaVinci Resolve", "After Effects", "Nuke", "Cinema 4D", "Blender", "Houdini"],
+    },
+    ...STAFF_COMMON,
+  ],
+  composer: STAFF_COMMON,
+  choreographer: STAFF_COMMON,
+  casting_director: STAFF_COMMON,
   influencer: [
     {
       key: "contentTypes",

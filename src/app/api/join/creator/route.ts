@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getDb, schema } from "@/lib/db";
 import { sessionUserExists, STALE_SESSION_MSG } from "@/lib/data/session";
-import type { ArtistCategory } from "@/lib/types";
+import { isArtistCategory, type ArtistCategory } from "@/lib/types";
 
 // 크리에이터 셀프 가입 — 카카오 로그인 유저에게
 // 1인 기획사(solo·무료) + 본인 아티스트 프로필을 생성한다.
@@ -35,6 +35,9 @@ export async function POST(req: Request) {
     const b = (await req.json()) as Body;
     if (!b.name?.trim() || !b.slug?.trim()) {
       return NextResponse.json({ error: "필수 항목 누락" }, { status: 400 });
+    }
+    if (!b.category || !isArtistCategory(b.category)) {
+      return NextResponse.json({ error: "분야를 골라주세요" }, { status: 400 });
     }
     const db = getDb();
 
