@@ -621,3 +621,31 @@ export const dailyVisits = pgTable(
     index("daily_visits_day_idx").on(t.day),
   ]
 );
+
+// ---------- 소속 신청 (개인 아티스트 → 소속사) ----------
+// 혼자 가입한 아티스트(artists.userId 있음)가 인증된 소속사에 소속을 신청하고, 소속사가 승인한다.
+//  · 승인 = artists.agencyId 를 그 소속사로 옮긴다. 소속을 나오면 본인 1인 기획사로 돌아간다.
+//  · 대기 중 신청은 아티스트당 하나만(부분 유니크 인덱스, 마이그레이션 SQL에서 생성).
+//  · 섭외·정산은 아티스트의 현재 소속사를 따라가므로, 진행 중 섭외·미지급 정산이 있으면 옮기지 않는다.
+export const affiliationRequests = pgTable(
+  "affiliation_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    artistId: uuid("artist_id")
+      .notNull()
+      .references(() => artists.id, { onDelete: "cascade" }),
+    agencyId: uuid("agency_id")
+      .notNull()
+      .references(() => agencies.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"), // pending | approved | rejected | cancelled
+    message: text("message"),
+    requestedBy: uuid("requested_by").references(() => users.id),
+    decidedBy: uuid("decided_by").references(() => users.id),
+    decidedAt: timestamp("decided_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("affiliation_requests_agency_idx").on(t.agencyId, t.status),
+    index("affiliation_requests_artist_idx").on(t.artistId),
+  ]
+);

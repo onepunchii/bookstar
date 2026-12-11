@@ -53,6 +53,7 @@ const NAV_BY_ROLE: Record<
     { href: "/casting", label: "nav.casting", icon: Clapperboard },
     { href: "/me/leave", label: "nav.artist.leave", icon: Palmtree },
     { href: "/me/earnings", label: "nav.artist.earnings", icon: Banknote },
+    { href: "/me/agency", label: "nav.artist.agency", icon: Building2 },
   ],
 };
 

@@ -40,8 +40,13 @@ export function DeleteArtistButton({
         body: JSON.stringify({ slug, archive }),
       });
       if (res.status === 409) {
-        const j = await res.json();
-        setBlockedCount(j.requestCount ?? 0);
+        const j = (await res.json()) as { requestCount?: number; error?: string };
+        // 섭외 이력 때문이 아니면(본인 가입 아티스트 등) 서버 사유를 그대로 보여준다
+        if (j.requestCount == null) {
+          setError(j.error ?? t("agency.artists.deleteError"));
+          return;
+        }
+        setBlockedCount(j.requestCount);
         return;
       }
       if (!res.ok) throw new Error(await res.text());

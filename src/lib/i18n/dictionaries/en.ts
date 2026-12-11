@@ -476,6 +476,7 @@ const en: Record<string, string> = {
   "nav.artist.schedule": "My Schedule",
   "nav.artist.leave": "Request Leave",
   "nav.artist.earnings": "My Earnings",
+  "nav.artist.agency": "My Agency",
   "shell.agencyLabel": "Agency Account",
   "shell.artistLabel": "Artist Account",
   "shell.admin": "Admin",

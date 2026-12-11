@@ -40,6 +40,20 @@ export async function POST(req: Request) {
 
     const db = getDb();
 
+    // 본인 계정으로 가입해 소속 신청으로 들어온 아티스트 — 그 사람의 프로필이므로 소속사가 지우거나 내리지 않는다
+    const [owner] = await db
+      .select({ userId: schema.artists.userId, agencyOwner: schema.agencies.ownerId })
+      .from(schema.artists)
+      .innerJoin(schema.agencies, eq(schema.artists.agencyId, schema.agencies.id))
+      .where(eq(schema.artists.id, artistId))
+      .limit(1);
+    if (owner?.userId && owner.userId !== owner.agencyOwner) {
+      return NextResponse.json(
+        { error: "본인 계정으로 가입한 아티스트라 삭제할 수 없어요. 소속 해제는 아티스트가 '내 소속사'에서 할 수 있어요." },
+        { status: 409 }
+      );
+    }
+
     // 섭외 요청 존재 여부 — 광고주 문의 기록 보호
     const reqRows = await db
       .select({ id: schema.bookingRequests.id })

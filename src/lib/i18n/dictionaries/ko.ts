@@ -543,6 +543,7 @@ const ko = {
   "nav.artist.schedule": "내 일정",
   "nav.artist.leave": "휴가 신청",
   "nav.artist.earnings": "내 정산",
+  "nav.artist.agency": "내 소속사",
   "shell.agencyLabel": "소속사 계정",
   "shell.artistLabel": "아티스트 계정",
   "shell.admin": "관리자",

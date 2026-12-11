@@ -11,15 +11,29 @@ import { getT } from "@/lib/i18n/server";
 import { Camera, Pencil } from "lucide-react";
 import { DeleteArtistButton } from "./delete-artist-button";
 import { NewArtistButton } from "./new-artist-button";
+import { AffiliationRequests } from "./affiliation-requests";
+import { listAgencyRequests } from "@/lib/data/affiliation";
 import { StartAgencyButton } from "../start-agency-button";
 
 export default async function AgencyArtistsPage() {
   const { t, locale } = await getT();
   const agency = await getSessionAgency();
-  const visible = await getAgencyArtists(agency?.id);
+  const [visible, requests] = await Promise.all([
+    getAgencyArtists(agency?.id),
+    agency ? listAgencyRequests(agency.id).catch(() => []) : Promise.resolve([]),
+  ]);
   const demo = !agency;
   return (
     <div>
+      <AffiliationRequests
+        requests={requests.map((r) => ({
+          id: r.id,
+          message: r.message,
+          createdAt: r.createdAt.toISOString(),
+          artist: r.artist,
+          blockers: r.blockers,
+        }))}
+      />
       {demo && (
         <div className="mb-4 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
           👀 <span className="font-bold">{t("agency.artists.demoBadge")}</span> —{" "}
