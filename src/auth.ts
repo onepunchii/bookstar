@@ -3,6 +3,8 @@ import Kakao from "next-auth/providers/kakao";
 import Credentials from "next-auth/providers/credentials";
 import { upsertKakaoUser } from "@/lib/data/upsert-user";
 import { verifyKakaoAccessToken, verifyAppleIdToken } from "@/lib/native-auth";
+import { after } from "next/server";
+import { captureError } from "@/lib/error-log";
 
 // Auth.js(NextAuth v5) — 카카오 OAuth.
 // 보호 경로: /agency(소속사 콘솔), /me(아티스트), /api/artists/*(쓰기 API).
@@ -67,6 +69,33 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   pages: {
     signIn: "/login",
+    // 실패 시 Auth.js 기본 영어 "Server error" 화면 대신 로그인 화면으로 — 한국어 안내·다시 시도
+    error: "/login",
+  },
+  // 로그인 실패 원인을 우리 오류 기록(error_logs)에 남긴다 — Vercel 로그는 하루면 사라진다
+  logger: {
+    error(error) {
+      const e = error as Error & { type?: string; cause?: unknown };
+      const cause =
+        e.cause instanceof Error
+          ? e.cause.message
+          : e.cause && typeof e.cause === "object" && "err" in e.cause
+            ? String((e.cause as { err?: unknown }).err)
+            : "";
+      console.error("[auth]", e.type ?? e.name, e.message, cause);
+      const report = captureError({
+        source: "auth",
+        message: `[auth] ${e.type ?? e.name}: ${cause || e.message}`.slice(0, 500),
+        stack: e.stack,
+        url: "/api/auth",
+        method: "auth",
+      });
+      try {
+        after(report);
+      } catch {
+        void report; // 요청 밖에서 불린 경우 — 그냥 진행
+      }
+    },
   },
   callbacks: {
     // 미들웨어가 호출 — 보호 경로는 세션 필수

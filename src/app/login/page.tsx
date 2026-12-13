@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { captureError } from "@/lib/error-log";
+import { LoginHelp, type InAppBrowser } from "./login-help";
 import { auth, signIn, signOut } from "@/auth";
 import { EulaConsent } from "@/components/eula-consent";
 import { Wordmark } from "@/components/wordmark";
@@ -12,11 +14,33 @@ export const metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 }) {
-  const { callbackUrl } = await searchParams;
+  const { callbackUrl, error } = await searchParams;
   const session = await auth();
   const redirectTo = callbackUrl || "/agency";
+
+  // 앱 안 브라우저 감지 — 카카오 인증 후 다른 브라우저로 돌아가 로그인이 끊기는 주원인
+  const ua = (await headers()).get("user-agent") ?? "";
+  const inApp: InAppBrowser = /KAKAOTALK/i.test(ua)
+    ? "kakaotalk"
+    : /Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps|everytimeApp|Threads/i.test(ua)
+      ? /iPhone|iPad|iPod/i.test(ua)
+        ? "ios"
+        : "android"
+      : null;
+  const errorCode = error ? error.replace(/[^A-Za-z]/g, "").slice(0, 40) || "Default" : null;
+  if (errorCode) {
+    // 어떤 환경에서 실패하는지 남긴다(원인은 auth logger 가 따로 기록)
+    await captureError({
+      source: "auth",
+      message: `[login] 실패 화면 error=${errorCode}${inApp ? ` inApp=${inApp}` : ""}`,
+      url: "/login",
+      method: "GET",
+      userAgent: ua.slice(0, 300),
+    });
+  }
+  const retryUrl = `https://www.xong.co.kr/login${callbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`;
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-neutral-50 px-6">
@@ -29,6 +53,8 @@ export default async function LoginPage({
             소속사·크리에이터 콘솔에 로그인하세요
           </p>
         </div>
+
+        {!session?.user && <LoginHelp error={errorCode} inApp={inApp} url={retryUrl} />}
 
         {session?.user ? (
           <div className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-6 text-center">

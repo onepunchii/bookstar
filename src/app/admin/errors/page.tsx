@@ -48,8 +48,8 @@ export default async function AdminErrorsPage() {
               }
             >
               <div className="flex flex-wrap items-center gap-2">
-                <Pill tone={e.source === "server" ? "red" : "brand"}>
-                  {e.source === "server" ? "서버" : "클라이언트"}
+                <Pill tone={e.source === "client" ? "brand" : "red"}>
+                  {e.source === "server" ? "서버" : e.source === "auth" ? "로그인" : "클라이언트"}
                 </Pill>
                 {e.count > 1 && <Pill tone="neutral">{e.count}회</Pill>}
                 {e.status === "resolved" && <Pill tone="green">해결됨</Pill>}
