@@ -43,7 +43,7 @@ export async function PremiumArtistCard({
               <img
                 src={artist.imageUrl}
                 alt={artist.name}
-                className="premium-ease absolute inset-0 h-full w-full object-cover group-hover:scale-105"
+                className="premium-ease absolute inset-0 h-full w-full object-cover object-top group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
             </>

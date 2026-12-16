@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { MonthAvailability } from "@/components/month-availability";
 import { MomentumCard } from "@/components/momentum-card";
 import { YoutubeVideos } from "@/components/youtube-videos";
+import { ArtistPhotoStrip } from "@/components/artist-photo-strip";
+import { LiteVideoGrid } from "@/components/lite-video";
 import { Eyebrow } from "@/components/premium/eyebrow";
 import { PremiumCTA } from "@/components/premium/premium-cta";
 import { Reveal } from "@/components/premium/reveal";
@@ -38,6 +40,7 @@ export default async function ArtistDetailPage({
   const ytSubs = artist.youtube
     ? await fetchYoutubeSubscribers(artist.youtube)
     : null;
+  const photos = (artist.galleryUrls ?? []).filter(Boolean);
   const followerValue = ytSubs ?? artist.followers;
   const followerLabel = ytSubs
     ? t("artists.detail.subscribers")
@@ -54,7 +57,7 @@ export default async function ArtistDetailPage({
         <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-12">
           {/* 포트레이트 */}
           <Reveal>
-            <div className="adv-card relative h-64 overflow-hidden rounded-[2rem] sm:h-80 lg:h-auto lg:aspect-[4/5]">
+            <div className="adv-card relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-[2rem] lg:max-w-none">
               <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 via-neutral-900 to-black" />
               <div
                 aria-hidden
@@ -66,7 +69,7 @@ export default async function ArtistDetailPage({
                   <img
                     src={artist.imageUrl}
                     alt={artist.name}
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover object-top"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                 </>
@@ -157,6 +160,22 @@ export default async function ArtistDetailPage({
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1fr_360px] lg:gap-14">
         {/* 좌측 콘텐츠 */}
         <div className="min-w-0 space-y-14">
+          {/* 사진 — 대표 사진 외 갤러리. 섭외 담당자가 가장 먼저 보는 것 */}
+          {photos.length > 0 && (
+            <Reveal>
+              <Eyebrow className="mb-4">Photos · {photos.length}</Eyebrow>
+              <ArtistPhotoStrip photos={photos} name={artist.name} />
+            </Reveal>
+          )}
+
+          {/* 대표 영상 — 썸네일, 누르면 그 자리에서 재생 */}
+          {(artist.videos?.length ?? 0) > 0 && (
+            <Reveal>
+              <Eyebrow className="mb-4">Videos</Eyebrow>
+              <LiteVideoGrid videos={artist.videos!} />
+            </Reveal>
+          )}
+
           <Reveal>
             <Eyebrow className="mb-4">Momentum</Eyebrow>
             <MomentumCard
