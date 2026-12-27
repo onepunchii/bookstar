@@ -1,3 +1,4 @@
+import { refreshPublicArtists } from "@/lib/data/artists";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -113,6 +114,7 @@ export async function POST(req: Request) {
 
     revalidatePath("/sitemap.xml");
     revalidatePath("/artists");
+    refreshPublicArtists();
     return NextResponse.json({ ok: true, slug });
   } catch (e) {
     console.error("[join creator]", e);

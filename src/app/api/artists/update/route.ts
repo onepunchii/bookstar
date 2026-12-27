@@ -1,3 +1,4 @@
+import { refreshPublicArtists } from "@/lib/data/artists";
 import { eq, or, sql as raw } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -248,6 +249,7 @@ export async function POST(req: Request) {
     if (finalSlug !== body.slug) revalidatePath(`/p/${finalSlug}`);
     revalidatePath("/sitemap.xml");
     revalidatePath("/artists");
+    refreshPublicArtists();
     revalidatePath("/agency/artists");
 
     return NextResponse.json({ ok: true, slug: finalSlug });

@@ -5,6 +5,7 @@
  * 공개 프로필·브라우즈가 자동으로 반영한다. DATABASE_URL이 없거나 쿼리가
  * 실패하면 목데이터로 폴백해 로컬/빌드가 깨지지 않게 한다.
  */
+import { revalidateTag, unstable_cache } from "next/cache";
 import { and, asc, eq, ne, sql as sqlRaw } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import {
@@ -12,6 +13,22 @@ import {
   SCHEDULES as MOCK_SCHEDULES,
 } from "@/lib/mock-data";
 import type { Artist, ArtistCategory, ScheduleDay } from "@/lib/types";
+
+/**
+ * 공개 목록은 저장해 두고 다시 쓴다 — 로봇이 /artists 필터 조합을 하루 3만 번 넘게 열어
+ * 그때마다 DB를 깨웠고, Neon이 24시간 켜져 있었다(2026-12-27).
+ * 아티스트·일정을 바꾸는 곳은 반드시 refreshPublicArtists()를 부른다. 빠뜨려도 한 시간 뒤엔 맞는다.
+ */
+const PUBLIC_ARTISTS_TAG = "public-artists";
+const PUBLIC_TTL = 3600;
+
+export function refreshPublicArtists() {
+  try {
+    revalidateTag(PUBLIC_ARTISTS_TAG, { expire: 0 });
+  } catch {
+    /* 저장은 이미 끝났다 — 목록 갱신 실패가 저장을 실패로 만들면 안 된다 */
+  }
+}
 
 type ArtistRow = typeof schema.artists.$inferSelect;
 
@@ -98,9 +115,9 @@ export async function getAgencyArtists(agencyId?: string): Promise<Artist[]> {
   return agencyId ? [] : MOCK_ARTISTS;
 }
 
-/** 공개 아티스트 전체 — 브라우즈·사이트맵용 */
-export async function getPublicArtists(): Promise<Artist[]> {
-  try {
+// DB 오류는 던져서 빈 목록이 저장되지 않게 한다
+const readPublicArtists = unstable_cache(
+  async (): Promise<Artist[]> => {
     const db = getDb();
     const rows = await db
       .select()
@@ -114,6 +131,15 @@ export async function getPublicArtists(): Promise<Artist[]> {
       )
       .orderBy(asc(schema.artists.createdAt));
     return rows.map(rowToArtist);
+  },
+  ["public-artists-v1"],
+  { tags: [PUBLIC_ARTISTS_TAG], revalidate: PUBLIC_TTL }
+);
+
+/** 공개 아티스트 전체 — 브라우즈·사이트맵용 */
+export async function getPublicArtists(): Promise<Artist[]> {
+  try {
+    return await readPublicArtists();
   } catch {
     // 공개 경로는 목데이터로 폴백하지 않는다 — 샘플 프로필(실존 소속사명 포함)이
     // 검색·사이트맵에 노출되던 사고가 있었다. 데모(둘러보기)만 목을 쓴다.
@@ -224,30 +250,45 @@ export async function getPublicSchedule(
   }
 }
 
-/** 아티스트별 일정 맵 — 브라우즈 필터(자연어 날짜 범위)용 */
-export async function getPublicScheduleMap(): Promise<
-  Record<string, ScheduleDay[]>
-> {
+async function readScheduleMap(): Promise<Record<string, ScheduleDay[]>> {
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(schema.schedules)
+    .orderBy(asc(schema.schedules.date));
+  const map: Record<string, ScheduleDay[]> = {};
+  for (const r of rows) {
+    (map[r.artistId] ??= []).push({
+      date: r.date,
+      availability: r.availability,
+      note: r.publicNote ?? undefined,
+    });
+  }
+  return map;
+}
+
+const readScheduleMapCached = unstable_cache(
+  readScheduleMap,
+  ["public-schedule-map-v1"],
+  { tags: [PUBLIC_ARTISTS_TAG], revalidate: PUBLIC_TTL }
+);
+
+/** 아티스트별 일정 맵 — 소속사 화면용(항상 새로 읽음) */
+export async function getPublicScheduleMap(
+  read: () => Promise<Record<string, ScheduleDay[]>> = readScheduleMap
+): Promise<Record<string, ScheduleDay[]>> {
   try {
-    const db = getDb();
-    const rows = await db
-      .select()
-      .from(schema.schedules)
-      .orderBy(asc(schema.schedules.date));
-    const map: Record<string, ScheduleDay[]> = {};
-    for (const r of rows) {
-      (map[r.artistId] ??= []).push({
-        date: r.date,
-        availability: r.availability,
-        note: r.publicNote ?? undefined,
-      });
-    }
+    const map = await read();
     if (Object.keys(map).length > 0) return map;
   } catch {
     /* 폴백 */
   }
   return MOCK_SCHEDULES;
 }
+
+/** 공개 목록의 날짜 검색용 — 저장해 둔 것을 쓴다 */
+export const getBrowseScheduleMap = () =>
+  getPublicScheduleMap(readScheduleMapCached);
 
 /**
  * 옛 주소로 들어온 경우 현재 주소를 찾는다.

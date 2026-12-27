@@ -6,7 +6,7 @@ import { Reveal } from "@/components/premium/reveal";
 import { SiteFooter } from "@/components/site-footer";
 import { SLACounter } from "@/components/sla-counter";
 import { REGIONS } from "@/lib/profile-fields";
-import { getPublicArtists, getPublicScheduleMap } from "@/lib/data/artists";
+import { getBrowseScheduleMap, getPublicArtists } from "@/lib/data/artists";
 import { getT } from "@/lib/i18n/server";
 import { parseNL } from "@/lib/nl-search";
 import {
@@ -14,7 +14,9 @@ import {
   STAFF_CATEGORIES,
   TALENT_CATEGORIES,
   isStaffCategory,
+  type Artist,
   type ArtistCategory,
+  type ScheduleDay,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Sparkles } from "lucide-react";
@@ -118,9 +120,9 @@ export default async function ArtistsPage({
   // 자연어 파싱
   const nl = q ? parseNL(q) : undefined;
 
-  const [artists, scheduleMap] = await Promise.all([
+  const [artists, scheduleMap]: [Artist[], Record<string, ScheduleDay[]>] = await Promise.all([
     getPublicArtists(),
-    getPublicScheduleMap(),
+    nl?.dateRange ? getBrowseScheduleMap() : {},
   ]);
 
   const filtered = artists.filter((a) => {
@@ -274,6 +276,7 @@ export default async function ArtistsPage({
           <Link
             key={k}
             href={buildQuery({ kind: k === "staff" ? "staff" : undefined, category: undefined })}
+            rel="nofollow"
             className={cn(
               "premium-ease rounded-full px-5 py-1.5 text-sm font-bold",
               kind === k ? "bg-white text-neutral-900" : "text-white/55 hover:text-white"
@@ -319,6 +322,7 @@ export default async function ArtistsPage({
           <Link
             key={b.key}
             href={buildQuery({ budget: b.key === "all" ? undefined : b.key })}
+            rel="nofollow"
             className={cn(
               "premium-ease shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium",
               budgetFilter.key === b.key
@@ -337,6 +341,7 @@ export default async function ArtistsPage({
           <Link
             key={a.key}
             href={buildQuery({ age: a.key === "all" ? undefined : a.key })}
+            rel="nofollow"
             className={cn(
               "premium-ease shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium",
               (ageFilter?.key ?? "all") === a.key
@@ -350,6 +355,7 @@ export default async function ArtistsPage({
         <span className="shrink-0 self-center px-1 text-white/15">|</span>
         <Link
           href={buildQuery({ region: undefined })}
+          rel="nofollow"
           className={cn(
             "premium-ease shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium",
             !region
@@ -363,6 +369,7 @@ export default async function ArtistsPage({
           <Link
             key={r}
             href={buildQuery({ region: r })}
+            rel="nofollow"
             className={cn(
               "premium-ease shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium",
               region === r

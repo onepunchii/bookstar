@@ -1,3 +1,4 @@
+import { refreshPublicArtists } from "@/lib/data/artists";
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -67,6 +68,7 @@ export async function POST() {
     // 새 아티스트가 최대 1시간(ISR) 뒤에야 사이트맵에 들어갔다.
     revalidatePath("/agency/artists");
     revalidatePath("/artists");
+    refreshPublicArtists();
     revalidatePath("/sitemap.xml");
     return NextResponse.json({ ok: true, slug: row.slug });
   } catch (e) {

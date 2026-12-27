@@ -7,6 +7,7 @@
 //  · 승인 = artists.agencyId 를 옮긴다. 소속을 나오면 본인 1인 기획사로 돌아간다.
 //  · 섭외·정산은 아티스트의 현재 소속사를 따라간다 → 진행 중 섭외·미지급 정산이 있으면 옮기지 않는다
 //    (옮기는 순간 진행 중인 건이 다른 소속사 화면으로 넘어가 버린다).
+import { refreshPublicArtists } from "@/lib/data/artists";
 import { and, desc, eq, ilike, inArray, ne, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { artistLimit } from "@/lib/plan";
@@ -331,6 +332,7 @@ export async function decideAffiliation(
     body: "이제 소속사도 프로필과 일정을 함께 관리할 수 있어요.",
     link: "/me/agency",
   });
+  refreshPublicArtists();
   return { ok: true };
 }
 
@@ -373,5 +375,6 @@ export async function leaveAgency(uid: string): Promise<AffiliationResult> {
     title: `${me.artistName}님이 소속을 나왔어요`,
     link: "/agency/artists",
   });
+  refreshPublicArtists();
   return { ok: true };
 }

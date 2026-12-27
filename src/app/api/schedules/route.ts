@@ -1,3 +1,4 @@
+import { refreshPublicArtists } from "@/lib/data/artists";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -54,6 +55,7 @@ export async function POST(req: Request) {
 
     if (body.slug) revalidatePath(`/p/${body.slug}`);
     revalidatePath("/agency/schedule");
+    refreshPublicArtists();
 
     return NextResponse.json({ ok: true, count: body.changes.length });
   } catch (e) {
@@ -87,6 +89,7 @@ export async function DELETE(req: Request) {
           eq(schema.schedules.date, date)
         )
       );
+    refreshPublicArtists();
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("[schedules delete]", e);

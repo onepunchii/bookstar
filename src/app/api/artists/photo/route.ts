@@ -1,3 +1,4 @@
+import { refreshPublicArtists } from "@/lib/data/artists";
 import { put } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
@@ -86,6 +87,7 @@ export async function POST(req: Request) {
         .where(eq(schema.artists.id, artist.id));
     }
 
+    refreshPublicArtists();
     return NextResponse.json({ url: blob.url, slot });
   } catch (e) {
     console.error("[artist photo upload]", e);

@@ -1,3 +1,4 @@
+import { refreshPublicArtists } from "@/lib/data/artists";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
         .where(eq(schema.artists.id, artistId));
       revalidatePath("/agency/artists");
       revalidatePath("/artists");
+      refreshPublicArtists();
       revalidatePath(`/p/${body.slug}`);
       return NextResponse.json({ ok: true, mode: "archived" });
     }
@@ -120,6 +122,7 @@ export async function POST(req: Request) {
 
     revalidatePath("/agency/artists");
     revalidatePath("/artists");
+    refreshPublicArtists();
     revalidatePath(`/p/${body.slug}`);
     return NextResponse.json({ ok: true, mode: "deleted" });
   } catch (e) {

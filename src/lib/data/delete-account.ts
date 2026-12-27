@@ -3,6 +3,7 @@
 // 범위: 유저의 소속사 + 그 소속사의 아티스트 + 그 아티스트에 걸린 모든 데이터
 //       (다른 광고주가 보낸 요청·메시지 포함), 유저의 광고주 요청·캠페인·알림 등.
 // neon-http는 인터랙티브 트랜잭션이 없어 단일 statement를 FK 순서로 순차 실행한다.
+import { refreshPublicArtists } from "@/lib/data/artists";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 
@@ -204,5 +205,6 @@ export async function deleteAccount(
   // 5) 마지막으로 유저 삭제
   await db.delete(schema.users).where(eq(schema.users.id, userId));
 
+  refreshPublicArtists();
   return { ok: true, appleRefreshToken };
 }
