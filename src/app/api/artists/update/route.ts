@@ -1,5 +1,6 @@
 import { refreshPublicArtists } from "@/lib/data/artists";
-import { eq, or, sql as raw } from "drizzle-orm";
+import { eq, or, sql as raw, type SQL } from "drizzle-orm";
+import { sanitizeSizes } from "@/lib/casting-private";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/lib/db";
@@ -57,6 +58,8 @@ interface Payload {
   minLeadDays?: number | null;
   fieldVisibility?: Record<string, string> | null;
   profileExtras?: Record<string, unknown> | null;
+  /** 옷·신발 사이즈 — 지원한 공고의 담당자에게만 보인다 */
+  castingSizes?: Record<string, unknown>;
 }
 
 // 빈 배열은 null로 — "값 없음"을 한 가지 형태로 통일해 화면 판정을 단순하게.
@@ -179,8 +182,18 @@ export async function POST(req: Request) {
       patch.minLeadDays = clampNum(body.minLeadDays, 0, 365);
     if (body.fieldVisibility !== undefined)
       patch.fieldVisibility = body.fieldVisibility ?? null;
-    if (body.profileExtras !== undefined)
-      patch.profileExtras = body.profileExtras ?? null;
+    // 담당자 전용 캐스팅 정보는 화면이 보낸 값으로 덮지 않고 DB 값을 지킨다(사진은 따로 저장된다).
+    // 사이즈만 castingSizes 로 받아 그 안에서 바꾼다.
+    let extrasSql: SQL | undefined;
+    if (body.profileExtras !== undefined) {
+      const open = { ...(body.profileExtras ?? {}) };
+      delete open.castingPrivate;
+      delete open._locked;
+      const col = schema.artists.profileExtras;
+      const sizes =
+        body.castingSizes === undefined ? {} : { sizes: sanitizeSizes(body.castingSizes) };
+      extrasSql = raw`${JSON.stringify(open)}::jsonb || jsonb_build_object('castingPrivate', coalesce(${col}->'castingPrivate', '{}'::jsonb) || ${JSON.stringify(sizes)}::jsonb)`;
+    }
 
     // ── 주소(@슬러그) 변경 ──
     // 옛 주소는 previousSlugs에 남겨 301로 넘긴다. 안 그러면 명함·QR·미디어킷·
@@ -226,14 +239,14 @@ export async function POST(req: Request) {
       }
     }
 
-    if (Object.keys(patch).length === 0) {
+    if (Object.keys(patch).length === 0 && !extrasSql) {
       return NextResponse.json({ error: "변경 필드 없음" }, { status: 400 });
     }
 
     const db = getDb();
     const updated = await db
       .update(schema.artists)
-      .set(patch)
+      .set({ ...patch, ...(extrasSql ? { profileExtras: extrasSql } : {}) })
       .where(eq(schema.artists.slug, body.slug))
       .returning({ slug: schema.artists.slug });
 

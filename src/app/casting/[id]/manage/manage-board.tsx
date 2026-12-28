@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink, Loader2, MessageCircle, Star, X } from "lucide-react";
 import { ageRange } from "@/lib/casting-options";
+import { PHOTO_SIDES, PHOTO_SIDE_LABEL, SIZE_KEYS, SIZE_LABEL } from "@/lib/casting-private";
 import type { CastingApplicant } from "@/lib/data/casting";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,61 @@ const STATUS_LABEL: Record<string, string> = {
   withdrawn: "철회",
 };
 const FILTERS = ["all", "applied", "shortlisted", "selected", "rejected"] as const;
+
+const BUSY_SHOWN = 6;
+
+/** 지원자가 이 공고의 담당자에게 공개한 정보 — 안 되는 날은 늘 보이고, 나머지는 펼쳐서 본다 */
+function CastingInfo({ a }: { a: CastingApplicant }) {
+  const sizes = SIZE_KEYS.flatMap((k) =>
+    a.casting?.sizes[k] ? [`${SIZE_LABEL[k]} ${a.casting.sizes[k]}`] : []
+  );
+  const photos = PHOTO_SIDES.flatMap((side) =>
+    a.casting?.photos[side] ? [{ side, url: a.casting.photos[side] }] : []
+  );
+  const more = sizes.length > 0 || photos.length > 0 || a.castingTags.length > 0;
+  return (
+    <>
+      <p className="mt-3 text-xs text-white/60">
+        <span className="font-semibold text-white/80">안 되는 날</span>{" "}
+        {a.busyDays === null
+          ? "지금은 확인할 수 없어요"
+          : a.busyDays.length
+            ? a.busyDays.slice(0, BUSY_SHOWN).join(", ") +
+              (a.busyDays.length > BUSY_SHOWN ? ` 외 ${a.busyDays.length - BUSY_SHOWN}건` : "")
+            : "적어둔 날이 없어요"}
+      </p>
+      {more && (
+        <details className="mt-2 rounded-xl bg-white/[0.04] px-3 py-2">
+          <summary className="cursor-pointer py-1 text-xs font-semibold text-white/80">
+            캐스팅 정보{photos.length > 0 && ` · 현재 사진 ${photos.length}장`}
+          </summary>
+          {a.castingTags.length > 0 && (
+            <p className="mt-1.5 text-xs leading-relaxed text-white/65">{a.castingTags.join(" · ")}</p>
+          )}
+          {sizes.length > 0 && <p className="mt-1.5 text-xs text-white/65">{sizes.join(" · ")}</p>}
+          {photos.length > 0 && (
+            <div className="mt-2 grid grid-cols-4 gap-2 pb-1">
+              {photos.map((p) => (
+                <a key={p.side} href={p.url} target="_blank" rel="noopener noreferrer" className="block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={p.url}
+                    alt={`${a.artistName} 현재 모습 ${PHOTO_SIDE_LABEL[p.side]}`}
+                    loading="lazy"
+                    className="aspect-[3/4] w-full rounded-lg object-cover object-top ring-1 ring-white/10"
+                  />
+                  <span className="mt-1 block text-center text-[11px] text-white/50">
+                    {PHOTO_SIDE_LABEL[p.side]}
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
+        </details>
+      )}
+    </>
+  );
+}
 
 export function ManageBoard({
   castingId,
@@ -212,6 +268,8 @@ export function ManageBoard({
                     )}
                   </div>
                 </div>
+
+                <CastingInfo a={a} />
 
                 {a.pitch && (
                   <p className="mt-3 whitespace-pre-line rounded-xl bg-white/[0.04] px-3 py-2 text-sm leading-relaxed text-white/75">

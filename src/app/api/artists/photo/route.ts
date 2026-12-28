@@ -3,8 +3,7 @@ import { put } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/lib/db";
-import { getSessionAgency } from "@/lib/data/session";
-import { agencyArtistIdBySlug } from "@/lib/data/ownership";
+import { editableArtistId } from "@/lib/data/editable";
 
 // 아티스트 사진 업로드 → Vercel Blob → DB 반영.
 // slot 0 = 대표(image_url), slot 1~MAX_GALLERY = 갤러리(gallery_urls[slot-1]).
@@ -14,11 +13,6 @@ const MAX_GALLERY = 8; // 갤러리 슬롯 수(대표 제외)
 
 export async function POST(req: Request) {
   try {
-    const agency = await getSessionAgency();
-    if (!agency) {
-      return NextResponse.json({ error: "소속사 인증이 필요합니다" }, { status: 401 });
-    }
-
     const form = await req.formData();
     const slug = form.get("slug");
     const file = form.get("file");
@@ -27,12 +21,9 @@ export async function POST(req: Request) {
     if (typeof slug !== "string" || !/^[a-z0-9-]+$/.test(slug)) {
       return NextResponse.json({ error: "잘못된 slug" }, { status: 400 });
     }
-    // 이 slug가 세션 소속사 소유인지 확인 (IDOR — 남의 대표/갤러리 덮어쓰기 방어)
-    if (!(await agencyArtistIdBySlug(agency.id, slug)))
-      return NextResponse.json(
-        { error: "해당 아티스트를 찾을 수 없습니다" },
-        { status: 404 }
-      );
+    // 소속사 또는 본인만 (IDOR — 남의 대표/갤러리 덮어쓰기 방어)
+    if (!(await editableArtistId(slug)))
+      return NextResponse.json({ error: "편집 권한이 없어요" }, { status: 403 });
     if (!(file instanceof Blob)) {
       return NextResponse.json({ error: "file 누락" }, { status: 400 });
     }
@@ -67,7 +58,7 @@ export async function POST(req: Request) {
         : `artists/${slug}/gallery-${slot}.webp`;
     const blob = await put(path, file, {
       access: "public",
-      contentType: "image/webp",
+      contentType: file.type === "image/jpeg" ? "image/jpeg" : "image/webp",
       allowOverwrite: true,
       addRandomSuffix: false,
     });

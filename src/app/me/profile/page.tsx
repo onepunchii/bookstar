@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ArtistEditor } from "@/app/agency/artists/[id]/artist-editor";
-import { getPublicArtistById } from "@/lib/data/artists";
+import { getArtistForSelfEdit } from "@/lib/data/artists";
 import {
   getSessionAgency,
   getSessionArtistId,
@@ -24,7 +24,7 @@ export default async function MyProfilePage() {
   ]);
 
   if (artistId) {
-    const artist = await getPublicArtistById(artistId);
+    const artist = await getArtistForSelfEdit(artistId);
     if (!artist) notFound();
     // 1인 기획사는 본인 소속사를 소유하므로 예산·운영값까지 편집할 수 있어야 한다.
     // 남의 소속사 전속 아티스트만 운영값을 제외한다.

@@ -7,6 +7,11 @@ import { and, asc, desc, eq, gte, ilike, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { todayKST } from "@/lib/date";
 import { notify } from "@/lib/data/notify";
+import { busyDatesFor } from "@/lib/data/personal-schedules";
+import { castingPrivateLocked, readCastingPrivate, type CastingPrivate } from "@/lib/casting-private";
+import { dateRangeLabels } from "@/lib/date-range";
+import { CASTING_FIELDS, usesCasting } from "@/lib/profile-fields";
+import type { ArtistCategory } from "@/lib/types";
 import {
   GENRE_LABEL,
   LIMITS,
@@ -383,6 +388,12 @@ export interface CastingApplicant {
   status: string;
   matched: boolean;
   createdAt: string;
+  /** 가능한 배역·외모·사투리 (공개 정보) */
+  castingTags: string[];
+  /** 사이즈·현재 모습 사진 — 이 공고에 지원한 사람만, 철회·미성년이면 null */
+  casting: CastingPrivate | null;
+  /** 안 되는 날(제목 없이 날짜만). 확인하지 못했으면 null */
+  busyDays: string[] | null;
 }
 
 export async function getCastingForOwner(
@@ -403,13 +414,22 @@ export async function getCastingForOwner(
       birthYear: schema.artists.birthYear,
       heightCm: schema.artists.heightCm,
       recentWork: schema.artists.recentWork,
+      categories: schema.artists.categories,
+      extras: schema.artists.profileExtras,
     })
     .from(schema.campaignApplications)
     .leftJoin(schema.artists, eq(schema.campaignApplications.artistId, schema.artists.id))
     .where(eq(schema.campaignApplications.campaignId, id))
     .orderBy(desc(schema.campaignApplications.createdAt));
   const roleById = new Map(casting.roles.map((r) => [r.id, r]));
+  const active = rows.filter((r) => r.a.status !== "withdrawn").map((r) => r.a.artistId);
+  const busy = await busyDatesFor(active).catch((e) => {
+    console.error("[casting] 안 되는 날 조회 실패", e);
+    return null;
+  });
   const applicants = rows.map(({ a, ...j }) => {
+    const withdrawn = a.status === "withdrawn";
+    const spec = (j.extras?.spec ?? {}) as Record<string, unknown>;
     const role = a.roleId ? roleById.get(a.roleId) : undefined;
     return {
       id: a.id,
@@ -428,6 +448,15 @@ export async function getCastingForOwner(
       matched: role
         ? matchRole(role, { gender: j.gender ?? null, birthYear: j.birthYear ?? null, heightCm: j.heightCm ?? null }).match
         : false,
+      castingTags: usesCasting((j.categories ?? []) as ArtistCategory[])
+        ? CASTING_FIELDS.flatMap((f) => {
+            const v = spec[f.key];
+            return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+          })
+        : [],
+      casting: withdrawn || castingPrivateLocked(j) ? null : readCastingPrivate(j.extras),
+      busyDays:
+        withdrawn || !busy ? null : dateRangeLabels(busy.get(a.artistId) ?? []),
       createdAt: a.createdAt.toISOString(),
     };
   });

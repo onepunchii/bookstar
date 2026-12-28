@@ -15,6 +15,7 @@ import { normalizeSlug, validateSlug } from "@/lib/slug";
 import { fileToWebP, type WebPResult } from "@/lib/image";
 import { profileCompleteness } from "@/lib/profile";
 import {
+  CASTING_FIELDS,
   creditTypesFor,
   EVENT_TYPES,
   LANGUAGE_LEVELS,
@@ -25,6 +26,7 @@ import {
   SKILL_SUGGESTIONS,
   CHANNEL_PLATFORMS,
   specFieldsFor,
+  usesCasting,
   usesChannels,
   usesHeight,
   usesWeight,
@@ -53,6 +55,15 @@ import {
   X,
 } from "lucide-react";
 import { FieldBlock } from "./field-block";
+import { CurrentPhotos } from "./current-photos";
+import {
+  LOCKED_MESSAGE,
+  SIZE_KEYS,
+  SIZE_LABEL,
+  castingPrivateLocked,
+  readCastingPrivate,
+  type CastingPrivate,
+} from "@/lib/casting-private";
 import { PROFILE_THEMES, themeOf } from "@/lib/profile-themes";
 
 // 카테고리별 추천 태그 — 뭘 적을지 모를 때 클릭으로 바로 추가.
@@ -119,6 +130,8 @@ type Draft = {
   fieldVisibility: Record<string, FieldVisibility>;
   /** 카테고리 전용 스펙 — profileExtras.spec */
   spec: Record<string, unknown>;
+  /** 옷·신발 사이즈 — 지원한 공고의 담당자에게만 보인다 */
+  sizes: CastingPrivate["sizes"];
   /** 공개 프로필 테마 — profileExtras.theme */
   theme: string;
   presetFee?: number;
@@ -166,6 +179,7 @@ export function ArtistEditor({
     weightKg: artist.weightKg,
     fieldVisibility: artist.fieldVisibility ?? {},
     spec: ((artist.profileExtras?.spec ?? {}) as Record<string, unknown>),
+    sizes: readCastingPrivate(artist.profileExtras).sizes,
     theme: themeOf(artist.profileExtras),
     presetFee: artist.quotePreset?.baseFee,
     presetIncludes: artist.quotePreset?.includes ?? "",
@@ -213,6 +227,9 @@ export function ArtistEditor({
     artist.imageUrl,
     ...Array.from({ length: PHOTO_SLOTS - 1 }, (_, i) => artist.galleryUrls?.[i]),
   ]);
+  const [currentPhotos, setCurrentPhotos] = useState(
+    () => readCastingPrivate(artist.profileExtras).photos
+  );
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [coverError, setCoverError] = useState<string | null>(null);
 
@@ -271,6 +288,8 @@ export function ArtistEditor({
   const showHeight = usesHeight(cats);
   const showWeight = usesWeight(cats);
   const showChannels = usesChannels(cats);
+  const showCasting = usesCasting(cats);
+  const privateLocked = castingPrivateLocked(draft);
   const specGroups = useMemo(() => specFieldsFor(cats), [cats]);
   const setSpec = (key: string, v: unknown) =>
     setDraft((d) => ({ ...d, spec: { ...d.spec, [key]: v } }));
@@ -350,6 +369,7 @@ export function ArtistEditor({
             spec: draft.spec,
             theme: draft.theme,
           },
+          castingSizes: draft.sizes,
           ...(isCreator
             ? {}
             : {
@@ -1372,6 +1392,62 @@ export function ArtistEditor({
             </div>
           )}
 
+          {/* ── 캐스팅 정보 — 앞쪽은 공개, 사이즈·현재 모습은 지원한 공고의 담당자에게만 ── */}
+          {showCasting && (
+            <div id="blk-casting">
+              <FieldBlock
+                title="캐스팅 정보"
+                hint="가능한 배역과 사이즈, 현재 모습"
+                summary={sum(
+                  ...CASTING_FIELDS.map((f) => ((draft.spec[f.key] as string[]) ?? []).join("/")),
+                  ...SIZE_KEYS.map((k) => draft.sizes[k] && `${SIZE_LABEL[k]} ${draft.sizes[k]}`)
+                )}
+                done={CASTING_FIELDS.some((f) => ((draft.spec[f.key] as string[]) ?? []).length > 0)}
+                open={!!open.casting}
+                onToggle={() => toggle("casting")}
+              >
+                {CASTING_FIELDS.map((f) => (
+                  <div key={f.key}>
+                    <Label>{f.label}</Label>
+                    <ChipMulti
+                      options={f.options ?? []}
+                      value={(draft.spec[f.key] as string[]) ?? []}
+                      onChange={(v) => setSpec(f.key, v)}
+                    />
+                  </div>
+                ))}
+                <p className="rounded-lg bg-neutral-50 p-3 text-xs leading-relaxed text-neutral-500">
+                  {privateLocked
+                    ? LOCKED_MESSAGE[privateLocked]
+                    : "아래 사이즈와 현재 모습 사진은 공개 프로필에 나오지 않아요. 지원한 공고의 담당자에게만 보여요."}
+                </p>
+                {!privateLocked && (
+                  <>
+                    <div className="grid grid-cols-3 gap-3">
+                      {SIZE_KEYS.map((k) => (
+                        <div key={k}>
+                          <Label htmlFor={`size-${k}`}>{SIZE_LABEL[k]}</Label>
+                          <Input
+                            id={`size-${k}`}
+                            maxLength={12}
+                            value={draft.sizes[k] ?? ""}
+                            onChange={(e) => set("sizes", { ...draft.sizes, [k]: e.target.value })}
+                            placeholder={{ top: "105", bottom: "34", shoe: "270" }[k]}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <CurrentPhotos
+                      slug={artist.slug}
+                      photos={currentPhotos}
+                      onChange={(side, url) => setCurrentPhotos((p) => ({ ...p, [side]: url }))}
+                    />
+                  </>
+                )}
+              </FieldBlock>
+            </div>
+          )}
+
           {/* ── 8. 내부 운영값 — 공개되지 않음. 단가·분배율은 소속사가 정한다 ── */}
           {!isCreator && (
           <div id="blk-internal">
@@ -1482,7 +1558,7 @@ export function ArtistEditor({
       </div>
 
       {/* ── 저장 바 — 모바일에서도 항상 닿는다 ── */}
-      <div className="sticky bottom-0 -mx-4 mt-4 flex items-center gap-3 border-t border-neutral-100 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4">
+      <div className="sticky bottom-0 -mx-4 mt-4 flex items-center gap-3 overflow-x-auto hide-scrollbar border-t border-neutral-100 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4">
         <Button size="lg" type="button" onClick={save} disabled={saving}>
           {saving ? t("agency.artistEditor.saving") : t("agency.artistEditor.saveCta")}
         </Button>

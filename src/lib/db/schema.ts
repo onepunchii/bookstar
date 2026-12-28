@@ -649,3 +649,22 @@ export const affiliationRequests = pgTable(
     index("affiliation_requests_artist_idx").on(t.artistId),
   ]
 );
+
+// ---------- 개인 일정 (아티스트가 직접 넣는 "안 되는 날") ----------
+// 제목·메모는 본인만 본다. 공개 달력·공고 담당자에게는 "바쁨" 날짜로만 나간다.
+// 소속사가 관리하는 schedules 와 따로 두어 서로의 값을 덮어쓰지 않게 한다.
+export const personalSchedules = pgTable(
+  "personal_schedules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    artistId: uuid("artist_id")
+      .notNull()
+      .references(() => artists.id, { onDelete: "cascade" }),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    title: text("title").notNull(),
+    memo: text("memo"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("personal_schedules_artist_end_idx").on(t.artistId, t.endDate)]
+);

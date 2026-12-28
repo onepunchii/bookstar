@@ -325,6 +325,41 @@ const CATEGORY_SPEC: Partial<Record<ArtistCategory, SpecFieldDef[]>> = {
   ],
 };
 
+// ── 캐스팅 정보(공개) ── 배우·모델·보조출연·아역. 값은 spec 에 같이 담는다.
+// 사이즈·현재 모습 사진은 공개 대상이 아니라 lib/casting-private.ts 에 있다.
+const CASTING_CATEGORIES: ArtistCategory[] = ["actor", "model", "extra", "child"];
+
+export function usesCasting(categories: ArtistCategory[]): boolean {
+  return categories.some((c) => CASTING_CATEGORIES.includes(c));
+}
+
+export const CASTING_FIELDS: SpecFieldDef[] = [
+  {
+    key: "castRoles",
+    label: "가능한 배역",
+    ui: "chips",
+    publicRow: true,
+    options: ["주연", "조연", "고정단역", "단역", "이미지단역"],
+  },
+  {
+    key: "looks",
+    label: "외모·분위기",
+    ui: "chips",
+    publicRow: true,
+    options: [
+      "긴 머리", "단발", "짧은 머리", "안경", "수염",
+      "학생 느낌", "직장인 느낌", "엄마 느낌", "아빠 느낌", "사극 가능", "액션 가능",
+    ],
+  },
+  {
+    key: "dialects",
+    label: "사투리",
+    ui: "chips",
+    publicRow: true,
+    options: ["경상도", "전라도", "충청도", "강원도", "제주도", "북한말", "연변말"],
+  },
+];
+
 /** 선택된 카테고리들의 스펙 필드 — 중복 키는 첫 번째 것만(아이돌+MC의 runningTimeMin 등) */
 export function specFieldsFor(
   categories: ArtistCategory[]
@@ -347,7 +382,9 @@ export function specExtraRows(artist: Artist): SpecRow[] {
   const cats = artist.categories?.length ? artist.categories : [artist.category];
   const values = (artist.profileExtras?.spec ?? {}) as Record<string, unknown>;
   const rows: SpecRow[] = [];
-  for (const { fields } of specFieldsFor(cats)) {
+  const groups = specFieldsFor(cats).map((g) => g.fields);
+  if (usesCasting(cats)) groups.push(CASTING_FIELDS);
+  for (const fields of groups) {
     for (const f of fields) {
       if (!f.publicRow) continue;
       const v = values[f.key];

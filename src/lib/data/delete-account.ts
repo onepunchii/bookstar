@@ -6,6 +6,7 @@
 import { refreshPublicArtists } from "@/lib/data/artists";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
+import { purgeCastingPhotos } from "@/lib/data/casting-photos";
 
 export interface DeleteAccountResult {
   ok: boolean;
@@ -157,6 +158,7 @@ export async function deleteAccount(
       .where(inArray(schema.campaigns.id, campaignIds));
 
   // 2-3) 아티스트·소속사
+  await purgeCastingPhotos(artistIds);
   if (artistIds.length)
     await db.delete(schema.artists).where(inArray(schema.artists.id, artistIds));
   if (agencyId)

@@ -28,13 +28,13 @@ export async function fileToWebP(
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error("WebP 변환 실패"))),
-      "image/webp",
-      quality
-    )
-  );
+  const encode = (type: string) =>
+    new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("사진 변환 실패"))), type, quality)
+    );
+  let blob = await encode("image/webp");
+  // 아이폰(Safari)은 WebP 로 못 만들고 몇 배 큰 PNG 를 돌려준다 → 올리기 한도를 넘지 않게 JPG 로
+  if (blob.type !== "image/webp") blob = await encode("image/jpeg");
 
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

@@ -6,7 +6,9 @@
  * 실패하면 목데이터로 폴백해 로컬/빌드가 깨지지 않게 한다.
  */
 import { revalidateTag, unstable_cache } from "next/cache";
-import { and, asc, eq, ne, sql as sqlRaw } from "drizzle-orm";
+import { and, asc, eq, gte, ne, sql as sqlRaw } from "drizzle-orm";
+import { todayKST } from "@/lib/date";
+import { eachDate } from "@/lib/date-range";
 import { getDb, schema } from "@/lib/db";
 import {
   ARTISTS as MOCK_ARTISTS,
@@ -31,6 +33,14 @@ export function refreshPublicArtists() {
 }
 
 type ArtistRow = typeof schema.artists.$inferSelect;
+
+/** 담당자 전용 캐스팅 정보는 기본으로 떼어낸다 — 공개 화면 데이터에 실리면 안 된다 */
+function publicExtras(extras: ArtistRow["profileExtras"]) {
+  if (!extras || !("castingPrivate" in extras)) return extras ?? undefined;
+  const rest = { ...extras };
+  delete rest.castingPrivate;
+  return rest;
+}
 
 function rowToArtist(row: ArtistRow): Artist {
   const categories = (row.categories as ArtistCategory[]) ?? [];
@@ -58,7 +68,7 @@ function rowToArtist(row: ArtistRow): Artist {
     minLeadDays: row.minLeadDays ?? undefined,
     fieldVisibility:
       (row.fieldVisibility as Artist["fieldVisibility"]) ?? undefined,
-    profileExtras: row.profileExtras ?? undefined,
+    profileExtras: publicExtras(row.profileExtras),
     agencyName: row.agencyName ?? "",
     category: categories[0] ?? "idol",
     categories,
@@ -87,6 +97,12 @@ function rowToArtist(row: ArtistRow): Artist {
     youtube: row.youtube ?? undefined,
   };
 }
+
+/** 편집 화면용 — 떼어낸 값까지 그대로 */
+const withPrivate = (row: ArtistRow): Artist => ({
+  ...rowToArtist(row),
+  profileExtras: row.profileExtras ?? undefined,
+});
 
 /**
  * 소속사 콘솔용 아티스트.
@@ -181,11 +197,25 @@ export async function getOwnedArtistBySlug(
         and(eq(schema.artists.slug, slug), eq(schema.artists.agencyId, agencyId))
       )
       .limit(1);
-    if (row) return rowToArtist(row);
+    if (row) return withPrivate(row);
   } catch {
     /* 조회 실패 → null */
   }
   return null;
+}
+
+/** 본인 편집 화면 전용 — 담당자 전용 캐스팅 정보까지 포함. 호출부에서 본인 확인 필수 */
+export async function getArtistForSelfEdit(artistId: string): Promise<Artist | null> {
+  try {
+    const [row] = await getDb()
+      .select()
+      .from(schema.artists)
+      .where(eq(schema.artists.id, artistId))
+      .limit(1);
+    return row ? withPrivate(row) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** 슬러그로 공개 아티스트 1명 */
@@ -228,22 +258,50 @@ export async function getArtistOwnerUserId(
   }
 }
 
+/** 개인 일정을 "바쁨"으로 겹친다 — 제목은 읽지도 않는다 */
+async function readPersonalBusy(artistId?: string) {
+  const t = schema.personalSchedules;
+  try {
+    return await getDb()
+      .select({ artistId: t.artistId, startDate: t.startDate, endDate: t.endDate })
+      .from(t)
+      .where(and(gte(t.endDate, todayKST()), artistId ? eq(t.artistId, artistId) : undefined));
+  } catch (e) {
+    console.error("[personal schedules]", e);
+    return [];
+  }
+}
+
+function overlayBusy(days: ScheduleDay[], ranges: { startDate: string; endDate: string }[]) {
+  if (!ranges.length) return days;
+  const byDate = new Map(days.map((d) => [d.date, d]));
+  for (const r of ranges)
+    for (const date of eachDate(r.startDate, r.endDate)) byDate.set(date, { date, availability: "busy" });
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** 특정 아티스트의 공개 가능 일정 (availability 캘린더용) */
 export async function getPublicSchedule(
   artistId: string
 ): Promise<ScheduleDay[]> {
   try {
     const db = getDb();
-    const rows = await db
-      .select()
-      .from(schema.schedules)
-      .where(eq(schema.schedules.artistId, artistId))
-      .orderBy(asc(schema.schedules.date));
-    return rows.map((r) => ({
-      date: r.date,
-      availability: r.availability,
-      note: r.publicNote ?? undefined,
-    }));
+    const [rows, personal] = await Promise.all([
+      db
+        .select()
+        .from(schema.schedules)
+        .where(eq(schema.schedules.artistId, artistId))
+        .orderBy(asc(schema.schedules.date)),
+      readPersonalBusy(artistId),
+    ]);
+    return overlayBusy(
+      rows.map((r) => ({
+        date: r.date,
+        availability: r.availability,
+        note: r.publicNote ?? undefined,
+      })),
+      personal
+    );
   } catch {
     // 폴백: 목 일정은 mock id 키 → uuid로는 못 찾으니 빈 배열
     return MOCK_SCHEDULES[artistId] ?? [];
@@ -252,10 +310,10 @@ export async function getPublicSchedule(
 
 async function readScheduleMap(): Promise<Record<string, ScheduleDay[]>> {
   const db = getDb();
-  const rows = await db
-    .select()
-    .from(schema.schedules)
-    .orderBy(asc(schema.schedules.date));
+  const [rows, personal] = await Promise.all([
+    db.select().from(schema.schedules).orderBy(asc(schema.schedules.date)),
+    readPersonalBusy(),
+  ]);
   const map: Record<string, ScheduleDay[]> = {};
   for (const r of rows) {
     (map[r.artistId] ??= []).push({
@@ -264,6 +322,8 @@ async function readScheduleMap(): Promise<Record<string, ScheduleDay[]>> {
       note: r.publicNote ?? undefined,
     });
   }
+  for (const id of new Set(personal.map((p) => p.artistId)))
+    map[id] = overlayBusy(map[id] ?? [], personal.filter((p) => p.artistId === id));
   return map;
 }
 

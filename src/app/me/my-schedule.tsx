@@ -30,10 +30,12 @@ export function MySchedule({
   schedules,
   artistName,
   leaves,
+  calendar,
 }: {
   schedules: DaySchedule[];
   artistName: string;
   leaves: LeaveRequest[];
+  calendar?: React.ReactNode;
 }) {
   const t = useT();
   const myLeaves = leaves;
@@ -136,6 +138,8 @@ export function MySchedule({
           <p className="text-sm">{t("me.schedule.rest")}</p>
         </Card>
       )}
+
+      {calendar}
 
       {/* 다가오는 일정 */}
       <h2 className="mt-8 text-lg font-bold">{t("me.schedule.upcoming")}</h2>

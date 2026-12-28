@@ -133,6 +133,10 @@ export function ApplyPanel({
           className="mt-1 w-full resize-none rounded-lg bg-neutral-900 px-3 py-2 text-sm text-white ring-1 ring-white/10 placeholder:text-white/25"
         />
       </label>
+      <p className="text-xs leading-relaxed text-white/45">
+        지원하면 이 공고의 담당자가 프로필에 적어둔 옷·신발 사이즈, 현재 모습 사진, 안 되는 날짜를 볼 수
+        있어요. 일정 제목은 보이지 않아요.
+      </p>
       {isMinor && (
         <label className="flex items-start gap-2 text-xs text-white/70">
           <input type="checkbox" checked={guardian} onChange={(e) => setGuardian(e.target.checked)} className="mt-0.5" />

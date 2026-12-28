@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/lib/db";
+import { purgeCastingPhotos } from "@/lib/data/casting-photos";
 import { getSessionAgency } from "@/lib/data/session";
 import { agencyArtistIdBySlug } from "@/lib/data/ownership";
 
@@ -118,6 +119,7 @@ export async function POST(req: Request) {
         .where(eq(schema.bundles.id, b.id));
     }
 
+    await purgeCastingPhotos([artistId]);
     await db.delete(schema.artists).where(eq(schema.artists.id, artistId));
 
     revalidatePath("/agency/artists");
