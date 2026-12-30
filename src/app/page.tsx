@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FeedbackBox } from "@/components/feedback-box";
 import { HomeSearch } from "@/components/home-search";
+import { ShareXongBanner } from "@/components/share-xong-banner";
 import { SiteFooter } from "@/components/site-footer";
 import { LineupBundleCard } from "@/components/lineup-bundle";
 import { LiveSignal } from "@/components/live-signal";
@@ -224,6 +225,11 @@ export default async function HomePage() {
             </div>
           </Reveal>
         </div>
+
+        {/* ── xong 공유하기 배너 ─────────────────── */}
+        <Reveal delay={220} className="mt-8 sm:mt-10">
+          <ShareXongBanner />
+        </Reveal>
 
         {/* ── FEATURED ─────────────────────────── */}
         <section className="mt-14 sm:mt-20">

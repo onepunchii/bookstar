@@ -107,13 +107,16 @@ export const LANGUAGE_LEVELS = [
 ] as const;
 
 // ── 신체 정보를 쓰는 카테고리 ──
-/** 신장은 배우·모델·아이돌의 실제 검색축. MC·강연자·인플루언서에겐 노출하지 않는다. */
-export const HEIGHT_CATEGORIES: ArtistCategory[] = ["actor", "model", "idol", "dancer", "extra", "child"];
 /** 체중은 업계에서도 검색축이 아니라 확인용 — 배우·모델만, 기본 비공개 */
 export const WEIGHT_CATEGORIES: ArtistCategory[] = ["actor", "model"];
 
+/**
+ * 신장은 출연자(스태프가 아닌 모든 분야)에게 연다. 예전엔 배우·모델·아이돌 등 6개 분야에만 있어서
+ * 가수·MC·인플루언서·코미디언은 키를 적을 칸이 아예 없었다 — 광고·행사 섭외(의상·무대 동선)에서도 묻는 값이다.
+ * 공개 범위는 항목마다 따로 정한다(fieldVisibility).
+ */
 export function usesHeight(categories: ArtistCategory[]): boolean {
-  return categories.some((c) => HEIGHT_CATEGORIES.includes(c));
+  return categories.some((c) => !isStaffCategory(c));
 }
 export function usesWeight(categories: ArtistCategory[]): boolean {
   return categories.some((c) => WEIGHT_CATEGORIES.includes(c));

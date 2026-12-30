@@ -62,16 +62,19 @@ export async function POST(req: Request) {
       allowOverwrite: true,
       addRandomSuffix: false,
     });
+    // 같은 경로를 덮어쓰면 주소가 그대로라 브라우저·CDN이 옛 사진을 계속 보여준다(기본 캐시 한 달).
+    // 저장하는 주소에 버전을 붙여 사진을 바꾸면 바로 새 사진이 보이게 한다.
+    const url = `${blob.url}?v=${Date.now()}`;
 
     if (slot === 0) {
       await db
         .update(schema.artists)
-        .set({ imageUrl: blob.url })
+        .set({ imageUrl: url })
         .where(eq(schema.artists.id, artist.id));
     } else {
       const gallery = [...((artist.galleryUrls as string[]) ?? [])];
       while (gallery.length < MAX_GALLERY) gallery.push("");
-      gallery[slot - 1] = blob.url;
+      gallery[slot - 1] = url;
       await db
         .update(schema.artists)
         .set({ galleryUrls: gallery })
@@ -79,7 +82,7 @@ export async function POST(req: Request) {
     }
 
     refreshPublicArtists();
-    return NextResponse.json({ url: blob.url, slot });
+    return NextResponse.json({ url, slot });
   } catch (e) {
     console.error("[artist photo upload]", e);
     return NextResponse.json({ error: "업로드 실패" }, { status: 500 });

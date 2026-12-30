@@ -13,7 +13,9 @@ export const PHOTO_SIDE_LABEL: Record<PhotoSide, string> = {
 
 export const SIZE_KEYS = ["top", "bottom", "shoe"] as const;
 export type SizeKey = (typeof SIZE_KEYS)[number];
-export const SIZE_LABEL: Record<SizeKey, string> = { top: "상의", bottom: "하의", shoe: "신발" };
+export const SIZE_LABEL: Record<SizeKey, string> = { top: "상의", bottom: "하의", shoe: "발 사이즈" };
+/** 캐스팅 블록에서 받는 옷 사이즈 — 발 사이즈는 신체 정보 블록에서 키와 함께 받는다(저장 위치는 같다) */
+export const CASTING_SIZE_KEYS = ["top", "bottom"] as const satisfies readonly SizeKey[];
 
 export interface CastingPrivate {
   sizes: Partial<Record<SizeKey, string>>;
