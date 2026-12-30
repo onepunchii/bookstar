@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ChipMulti } from "@/components/ui/chip-multi";
@@ -57,8 +58,8 @@ import {
 import { FieldBlock } from "./field-block";
 import { CurrentPhotos } from "./current-photos";
 import {
+  CASTING_SIZE_KEYS,
   LOCKED_MESSAGE,
-  SIZE_KEYS,
   SIZE_LABEL,
   castingPrivateLocked,
   readCastingPrivate,
@@ -191,6 +192,21 @@ export function ArtistEditor({
   }));
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
     setDraft((d) => ({ ...d, [k]: v }));
+
+  const router = useRouter();
+  // 저장하지 않은 변경 — 마지막 저장본(baseline)과 다르면 저장 바에 표시하고, 창을 닫을 때 묻는다.
+  // 예전엔 저장 결과가 화면 맨 위에만 떠서, 아래에서 저장을 누르면 된 건지 안 된 건지 알 수 없었다.
+  const [baseline, setBaseline] = useState(() => JSON.stringify(draft));
+  const dirty = JSON.stringify(draft) !== baseline;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const [tagInput, setTagInput] = useState("");
   // 주소(@슬러그) — 명함·QR·미디어킷에 박히는 영구 식별자라 별도 상태로 다룬다
@@ -350,9 +366,11 @@ export function ArtistEditor({
           activeRegions: draft.activeRegions,
           minLeadDays: draft.minLeadDays ?? null,
           languages: draft.languages.filter((l) => l.lang.trim()),
+          // 분야를 바꿔 칸이 숨겨져도 이미 적은 값은 지우지 않는다(undefined = 건드리지 않음).
+          // 예전엔 null 을 보내서, 분야를 잠깐 바꿨다 저장하면 키·채널 실적이 조용히 사라졌다.
           channels: showChannels
             ? draft.channels.filter((c) => c.platform)
-            : null,
+            : undefined,
           careerStartYear: draft.careerStartYear ?? null,
           credits: draft.credits.filter((c) => c.title.trim()),
           bio: draft.bio,
@@ -361,8 +379,8 @@ export function ArtistEditor({
           instagram: draft.instagram.trim() || null,
           youtube: draft.youtube.trim() || null,
           links: draft.links.filter((l) => l.url.trim()),
-          heightCm: showHeight ? (draft.heightCm ?? null) : null,
-          weightKg: showWeight ? (draft.weightKg ?? null) : null,
+          heightCm: showHeight ? (draft.heightCm ?? null) : undefined,
+          weightKg: showWeight ? (draft.weightKg ?? null) : undefined,
           fieldVisibility: draft.fieldVisibility,
           profileExtras: {
             ...(artist.profileExtras ?? {}),
@@ -373,8 +391,9 @@ export function ArtistEditor({
           ...(isCreator
             ? {}
             : {
-                budgetMin: draft.budgetMin,
-                budgetMax: draft.budgetMax,
+                // 비운 칸은 null 로 보내야 지워진다(undefined 면 서버가 옛 값을 그대로 둔다)
+                budgetMin: draft.budgetMin ?? null,
+                budgetMax: draft.budgetMax ?? null,
                 presetFee: draft.presetFee ?? null,
                 presetIncludes: draft.presetIncludes.trim() || null,
                 presetNote: draft.presetNote.trim() || null,
@@ -385,8 +404,13 @@ export function ArtistEditor({
               }),
         }),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        // 서버가 이유를 주면(분야 미선택·주소 중복·권한 없음) 그대로 보여준다 — 뭉뚱그린 "실패"로는 고칠 수가 없다
+        const j = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(j?.error ?? "");
+      }
       const j = (await res.json()) as { slug?: string };
+      setBaseline(JSON.stringify(draft));
       setSaved(true);
       setTimeout(() => setSaved(false), 4000);
       // 편집기 URL이 slug 기반이라 주소를 바꿨으면 새 주소로 옮겨야 한다
@@ -394,9 +418,14 @@ export function ArtistEditor({
         window.location.replace(
           isCreator ? "/me/profile" : `/agency/artists/${j.slug}`
         );
+      } else {
+        router.refresh(); // 목록·대시보드로 돌아갔을 때 옛 값이 보이지 않게 서버 화면을 다시 받는다
       }
-    } catch {
-      setSaveError(t("agency.artistEditor.saveError"));
+    } catch (e) {
+      const reason = e instanceof Error && e.message ? e.message : "";
+      setSaveError(
+        reason ? `${t("agency.artistEditor.saveError")} (${reason})` : t("agency.artistEditor.saveError")
+      );
     } finally {
       setSaving(false);
     }
@@ -1331,7 +1360,7 @@ export function ArtistEditor({
             </div>
           )}
 
-          {/* ── 7. 신체 정보 — 배우·모델·아이돌만 존재 ── */}
+          {/* ── 7. 신체 정보 — 출연자 전 분야(스태프 제외). 체중은 배우·모델만 ── */}
           {showHeight && (
             <div id="blk-body">
               <FieldBlock
@@ -1339,7 +1368,8 @@ export function ArtistEditor({
                 hint={t("agency.block.bodyHint")}
                 summary={sum(
                   draft.heightCm && `${draft.heightCm}cm`,
-                  draft.weightKg && `${draft.weightKg}kg`
+                  draft.weightKg && `${draft.weightKg}kg`,
+                  !privateLocked && draft.sizes.shoe && `${SIZE_LABEL.shoe} ${draft.sizes.shoe}`
                 )}
                 done={Boolean(draft.heightCm)}
                 open={!!open.body}
@@ -1388,6 +1418,33 @@ export function ArtistEditor({
                     />
                   </div>
                 )}
+                {/* 발 사이즈 — 의상·신발 협찬 준비용. 옷 사이즈와 같은 원칙으로 지원한 공고의 담당자에게만 보인다 */}
+                <div>
+                  <Label htmlFor="size-shoe">
+                    {SIZE_LABEL.shoe} <span className="font-normal text-neutral-400">(mm)</span>
+                  </Label>
+                  {privateLocked ? (
+                    <p className="mt-1 rounded-lg bg-neutral-50 p-3 text-xs leading-relaxed text-neutral-500">
+                      {LOCKED_MESSAGE[privateLocked]}
+                    </p>
+                  ) : (
+                    <>
+                      <Input
+                        id="size-shoe"
+                        inputMode="numeric"
+                        maxLength={12}
+                        value={draft.sizes.shoe ?? ""}
+                        onChange={(e) =>
+                          set("sizes", { ...draft.sizes, shoe: e.target.value.replace(/[^0-9.]/g, "") })
+                        }
+                        placeholder="250"
+                      />
+                      <p className="mt-1 text-xs text-neutral-400">
+                        공개 프로필에는 나오지 않아요. 지원한 공고의 담당자에게만 보여요.
+                      </p>
+                    </>
+                  )}
+                </div>
               </FieldBlock>
             </div>
           )}
@@ -1400,7 +1457,7 @@ export function ArtistEditor({
                 hint="가능한 배역과 사이즈, 현재 모습"
                 summary={sum(
                   ...CASTING_FIELDS.map((f) => ((draft.spec[f.key] as string[]) ?? []).join("/")),
-                  ...SIZE_KEYS.map((k) => draft.sizes[k] && `${SIZE_LABEL[k]} ${draft.sizes[k]}`)
+                  ...CASTING_SIZE_KEYS.map((k) => draft.sizes[k] && `${SIZE_LABEL[k]} ${draft.sizes[k]}`)
                 )}
                 done={CASTING_FIELDS.some((f) => ((draft.spec[f.key] as string[]) ?? []).length > 0)}
                 open={!!open.casting}
@@ -1423,8 +1480,8 @@ export function ArtistEditor({
                 </p>
                 {!privateLocked && (
                   <>
-                    <div className="grid grid-cols-3 gap-3">
-                      {SIZE_KEYS.map((k) => (
+                    <div className="grid grid-cols-2 gap-3">
+                      {CASTING_SIZE_KEYS.map((k) => (
                         <div key={k}>
                           <Label htmlFor={`size-${k}`}>{SIZE_LABEL[k]}</Label>
                           <Input
@@ -1432,7 +1489,7 @@ export function ArtistEditor({
                             maxLength={12}
                             value={draft.sizes[k] ?? ""}
                             onChange={(e) => set("sizes", { ...draft.sizes, [k]: e.target.value })}
-                            placeholder={{ top: "105", bottom: "34", shoe: "270" }[k]}
+                            placeholder={{ top: "105", bottom: "34" }[k]}
                           />
                         </div>
                       ))}
@@ -1562,6 +1619,18 @@ export function ArtistEditor({
         <Button size="lg" type="button" onClick={save} disabled={saving}>
           {saving ? t("agency.artistEditor.saving") : t("agency.artistEditor.saveCta")}
         </Button>
+        {/* 저장 결과는 누른 자리에서 보여야 한다 — 맨 위 안내만으로는 아래에서 저장한 사람이 못 본다 */}
+        <span aria-live="polite" className="shrink-0 text-xs font-semibold">
+          {saveError ? (
+            <span className="text-red-600">{t("agency.artistEditor.saveFailedShort")}</span>
+          ) : saved ? (
+            <span className="inline-flex items-center gap-1 text-brand-700">
+              <CheckCircle2 className="h-3.5 w-3.5" /> {t("agency.artistEditor.savedShort")}
+            </span>
+          ) : dirty ? (
+            <span className="text-amber-600">{t("agency.artistEditor.unsaved")}</span>
+          ) : null}
+        </span>
         <Button
           size="lg"
           variant="outline"
