@@ -74,7 +74,14 @@ interface DbNotification {
   readAt?: string;
 }
 
-export function NotificationsPanel({ dark = false }: { dark?: boolean }) {
+export function NotificationsPanel({
+  dark = false,
+  loggedIn = false,
+}: {
+  dark?: boolean;
+  // 실제 로그인 회원에게는 데모 예시 알림(스토어 시드)을 섞지 않는다 — 진짜 알림만, 숫자도 진짜만.
+  loggedIn?: boolean;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -96,7 +103,7 @@ export function NotificationsPanel({ dark = false }: { dark?: boolean }) {
     };
   }, [role, open]);
 
-  const seedItems = items.filter((n) => n.role === role);
+  const seedItems = loggedIn ? [] : items.filter((n) => n.role === role);
   const roleItems = [...dbItems, ...seedItems].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   );
