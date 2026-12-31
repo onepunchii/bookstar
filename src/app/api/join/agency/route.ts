@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getDb, schema } from "@/lib/db";
-import { notify } from "@/lib/data/notify";
+import { notifyAdmins } from "@/lib/data/notify";
 import { sessionUserExists, STALE_SESSION_MSG } from "@/lib/data/session";
 
 // 업로드된 서류가 이 유저 소유의 실제 Blob인지 검증 — 임의 문자열로 인증 우회 방지.
@@ -45,24 +45,13 @@ export async function POST(req: Request) {
     const db = getDb();
 
     // 관리자 사후 검수용 알림
-    const notifyAdmins = async (companyName: string, auto: boolean) => {
-      try {
-        const admins = await db
-          .select({ id: schema.users.id })
-          .from(schema.users)
-          .where(eq(schema.users.role, "admin"));
-        for (const a of admins) {
-          await notify(a.id, {
-            type: "agency_signup",
-            title: auto ? "새 소속사 자동 인증" : "소속사 재제출 심사 대기",
-            body: companyName,
-            link: "/admin/agencies",
-          });
-        }
-      } catch {
-        /* 알림 실패해도 가입은 유지 */
-      }
-    };
+    const notifyAdminsOfSignup = (companyName: string, auto: boolean) =>
+      notifyAdmins({
+        type: "agency_signup",
+        title: auto ? "새 소속사 자동 인증" : "소속사 재제출 심사 대기",
+        body: companyName,
+        link: "/admin/agencies",
+      });
 
     // 이미 소속사가 있으면 서류·정보만 갱신(재제출)
     const [existing] = await db
@@ -99,7 +88,7 @@ export async function POST(req: Request) {
       const finalStatus =
         patch.verificationStatus ?? existing.verificationStatus;
       if (patch.verificationStatus)
-        await notifyAdmins(
+        await notifyAdminsOfSignup(
           patch.companyName ?? existing.companyName,
           finalStatus === "verified"
         );
@@ -138,7 +127,7 @@ export async function POST(req: Request) {
       .update(schema.users)
       .set({ role: "agency", company: companyName })
       .where(eq(schema.users.id, uid));
-    await notifyAdmins(companyName, autoVerified);
+    await notifyAdminsOfSignup(companyName, autoVerified);
     revalidatePath("/agency");
     revalidatePath("/agency/artists");
     return NextResponse.json({

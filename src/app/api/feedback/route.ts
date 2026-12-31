@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { getDb, schema } from "@/lib/db";
-import { notify } from "@/lib/data/notify";
+import { notifyAdmins } from "@/lib/data/notify";
 import { sessionUserExists } from "@/lib/data/session";
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -43,23 +42,13 @@ export async function POST(req: Request) {
       contact: b.contact?.trim() || null,
     });
 
-    // 관리자에게 알림
-    try {
-      const admins = await db
-        .select({ id: schema.users.id })
-        .from(schema.users)
-        .where(eq(schema.users.role, "admin"));
-      for (const a of admins) {
-        await notify(a.id, {
-          type: "feedback",
-          title: `새 건의 · ${category}`,
-          body: body.slice(0, 60),
-          link: "/admin/feedback",
-        });
-      }
-    } catch {
-      /* 알림 실패해도 접수는 유지 */
-    }
+    // 관리자 전원(슈퍼관리자 + 관리자 권한자)에게 알림
+    await notifyAdmins({
+      type: "feedback",
+      title: `새 건의 · ${category}`,
+      body: body.slice(0, 60),
+      link: "/admin/feedback",
+    });
 
     return NextResponse.json({ ok: true });
   } catch (e) {

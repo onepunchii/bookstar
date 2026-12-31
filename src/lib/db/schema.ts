@@ -668,3 +668,19 @@ export const personalSchedules = pgTable(
   },
   (t) => [index("personal_schedules_artist_end_idx").on(t.artistId, t.endDate)]
 );
+
+// ---------- 앱 푸시 토큰 (XONG 앱이 등록) ----------
+// 앱(Capacitor)이 알림 허용 후 받은 FCM/APNs 토큰을 /api/push/native 로 등록한다.
+//  · 토큰 하나 = 휴대폰 하나. 로그인 전이면 user_id 없이 저장되고, 로그인하면 연결된다.
+//  · 만료된 토큰은 발송 때 push-native.ts 가 지운다. 계정 삭제 때도 지운다.
+// DB 에는 scripts/add-native-push-tokens.mjs 로 만든다(create table if not exists).
+export const nativePushTokens = pgTable(
+  "native_push_tokens",
+  {
+    token: text("token").primaryKey(),
+    userId: uuid("user_id"),
+    platform: text("platform").notNull(), // android | ios
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("native_push_tokens_user_idx").on(t.userId)]
+);

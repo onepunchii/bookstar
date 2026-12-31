@@ -328,7 +328,7 @@ export function AppShell({
                 <span className="hidden sm:inline">{t("shell.admin")}</span>
               </Link>
             )}
-            <NotificationsPanel dark={dark} />
+            <NotificationsPanel dark={dark} loggedIn={viewer.loggedIn} />
             <RoleSwitcher dark={dark} agencyCapability={agencyCapability} />
           </div>
         </header>

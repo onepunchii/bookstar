@@ -168,6 +168,11 @@ export async function deleteAccount(
   await db
     .delete(schema.notifications)
     .where(eq(schema.notifications.userId, userId));
+  // 이 계정에 묶인 휴대폰 푸시 토큰 — 지운 계정 앞으로 푸시가 가지 않게
+  await db
+    .delete(schema.nativePushTokens)
+    .where(eq(schema.nativePushTokens.userId, userId))
+    .catch(() => {});
   await db.delete(schema.feedbacks).where(eq(schema.feedbacks.userId, userId));
   await db.delete(schema.errorLogs).where(eq(schema.errorLogs.userId, userId));
   await db
